@@ -178,6 +178,14 @@ def post_order(user, body, request_id=None):
     return requests.post(f"{ORDERING}/api/orders", params=V1, json=body, headers=headers, timeout=TIMEOUT)
 
 
+def put_order_action(user, action, order_number, request_id=None):
+    """PUT /api/orders/{cancel|ship}; request_id defaults to a fresh GUID."""
+    headers = dict(user.headers)
+    headers["x-requestid"] = request_id or str(uuid.uuid4())
+    return requests.put(f"{ORDERING}/api/orders/{action}", params=V1, json={"orderNumber": order_number},
+                        headers=headers, timeout=TIMEOUT)
+
+
 def list_orders(user):
     response = requests.get(f"{ORDERING}/api/orders", params=V1, headers=user.headers, timeout=TIMEOUT)
     assert response.status_code == 200, f"{response.status_code} {response.text[:500]}"

@@ -3,10 +3,7 @@ PaymentProcessor, RabbitMQ and Webhooks. The order processor's grace period is
 one minute (checked every 30 s), so the module takes about two minutes.
 """
 
-import uuid
-
 import pytest
-import requests
 
 import ft_common as ft
 
@@ -103,9 +100,7 @@ def test_flow_paid_webhook_is_delivered(flow, bob, receiver, capture):
 
 def test_flow_ship_paid_order_and_deliver_shipped_webhook(flow, bob, receiver, capture):
     wait_for_status(bob, flow["order"], "Paid")
-    headers = dict(bob.headers, **{"x-requestid": str(uuid.uuid4())})
-    response = requests.put(f"{ft.ORDERING}/api/orders/ship", params=ft.V1, json={"orderNumber": flow["order"]},
-                            headers=headers, timeout=ft.TIMEOUT)
+    response = ft.put_order_action(bob, "ship", flow["order"])
     assert response.status_code == 200, response.text
     after = ft.get_order(bob, flow["order"]).json()
     delivery = ft.wait_until(lambda: receiver.find("OrderShipped", flow["order"]), 30, 1.0, "OrderShipped webhook")

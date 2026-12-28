@@ -96,9 +96,7 @@ def test_orders_cancel_submitted_order(alice, capture):
     street = f"ftrun_{ft.run_id()}"
     assert ft.post_order(alice, ft.order_body(alice, street)).status_code == 200
     order_number = ft.orders_with_street(alice, street)[0]["orderNumber"]
-    headers = dict(alice.headers, **{"x-requestid": str(uuid.uuid4())})
-    response = requests.put(f"{ORDERS}/cancel", params=ft.V1, json={"orderNumber": order_number}, headers=headers,
-                            timeout=ft.TIMEOUT)
+    response = ft.put_order_action(alice, "cancel", order_number)
     after = ft.get_order(alice, order_number)
     capture(response.status_code, {"cancel_body": response.text, "order_after": after.json()}, {"orderNumber": order_number})
     assert response.status_code == 200, response.text
@@ -112,11 +110,9 @@ def test_orders_unknown_order_is_404(alice, capture):
 
 
 def test_orders_cancel_and_ship_reject_empty_request_id(alice, capture):
-    headers = dict(alice.headers, **{"x-requestid": EMPTY_GUID})
     results = {}
     for action in ("cancel", "ship"):
-        response = requests.put(f"{ORDERS}/{action}", params=ft.V1, json={"orderNumber": 1}, headers=headers,
-                                timeout=ft.TIMEOUT)
+        response = ft.put_order_action(alice, action, 1, request_id=EMPTY_GUID)
         results[action] = (response.status_code, response.text)
     capture(results["ship"][0], results, {"orderNumber": 1})
     for status, text in results.values():
@@ -125,9 +121,7 @@ def test_orders_cancel_and_ship_reject_empty_request_id(alice, capture):
 
 
 def test_orders_ship_unknown_order_fails(alice, capture):
-    headers = dict(alice.headers, **{"x-requestid": str(uuid.uuid4())})
-    response = requests.put(f"{ORDERS}/ship", params=ft.V1, json={"orderNumber": 999999999}, headers=headers,
-                            timeout=ft.TIMEOUT)
+    response = ft.put_order_action(alice, "ship", 999999999)
     capture(response.status_code, response.text, {"orderNumber": 999999999})
     assert response.status_code == 500
     assert "Ship order failed to process." in response.text
