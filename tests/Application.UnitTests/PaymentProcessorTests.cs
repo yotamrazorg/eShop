@@ -1,4 +1,4 @@
-using System.Text.Json;
+﻿using System.Text.Json;
 using eShop.EventBus.Abstractions;
 using eShop.PaymentProcessor;
 using eShop.PaymentProcessor.IntegrationEvents.EventHandling;
