@@ -10,6 +10,7 @@ Recorded before any change, at commit `4d184d0`, on Linux with .NET SDK 10.0.405
 | Build (`eShop.Web.slnf`) | Passed: 0 errors, 36 warnings, all NuGet audit (`NU19xx`) |
 | Format check (`dotnet format --verify-no-changes`) | **Failed**: 135 `WHITESPACE`, 52 `CHARSET`, 27 `IMPORTS`, 2 `FINALNEWLINE` |
 | Unit tests | 72 passed, 0 failed, 0 skipped |
+| Playwright (`e2e/`, 4 tests) | **1 passed, 1 failed, 2 did not run** (see [Playwright](#playwright)) |
 
 | Unit test project | Passed |
 | --- | --- |
@@ -18,15 +19,27 @@ Recorded before any change, at commit `4d184d0`, on Linux with .NET SDK 10.0.405
 | `Ordering.UnitTests` | 43 |
 | `eShop.AppHost.UnitTests` | 8 |
 
+## Playwright
+
+Run on Linux with the services started natively, not through the Aspire AppHost: local PostgreSQL, Redis and RabbitMQ, and `dotnet run` for each web and worker project with the settings `AppHost.cs` would pass. The mobile BFF gateway was not started. These results therefore say nothing about the AppHost orchestration itself.
+
+| Test | Before any change (`4d184d0`) | Both defects fixed, no package changes (`e862d60`) | After the servicing update (`ef9e6d0`) |
+| --- | --- | --- | --- |
+| Login setup | **Failed** | Passed | Passed |
+| Browse catalog and view a product | Passed | Passed | Passed |
+| Add, update and remove a cart item | Did not run | Passed | Passed |
+| Place an order through checkout | Did not run | Passed | Passed |
+
+No test was skipped. At `4d184d0`, `Identity.API` exited at startup with `ConnectionString is missing. It should be provided in 'ConnectionStrings:identity-store'`, so sign-in failed and the two tests that depend on it did not run.
+
 ## Not run
 
-These were not executed, so nothing is known about whether they passed at the baseline.
+These were not executed, so nothing is known about whether they pass, either at the baseline or after the update.
 
-| Check | Reason |
-| --- | --- |
-| `Basket`, `Catalog`, `Ordering` and `Webhooks` functional tests | Need Docker, which was not available |
-| Playwright (`e2e/`) | Needs the running application, which needs Docker; the application was not started |
-| MAUI build and `ClientApp.UnitTests` | Need Windows or macOS |
+| Check | Reason | Check before merge |
+| --- | --- | --- |
+| `Basket`, `Catalog`, `Ordering` and `Webhooks` functional tests | Need Docker, which was not available | `.github/workflows/pr-validation.yml` on the pull request |
+| MAUI build and `ClientApp.UnitTests` | Need Windows or macOS | `.github/workflows/pr-validation-maui.yml` on the pull request |
 
 ## Vulnerable packages
 
@@ -50,6 +63,8 @@ Both were in the code at the baseline. Neither is caused by an upgrade, and each
 
 No unit test covered either one.
 
+The Playwright runs show the first one: `Identity.API` did not start before the fix and sign-in passed after it. They do not show the second, because the checkout test does not check the payment status of the order.
+
 ## After the .NET servicing update
 
 Recorded on 2026-12-28 on Linux with .NET SDK 10.0.405, after the move to the latest .NET 10 servicing level and the server and test package updates.
@@ -60,10 +75,11 @@ Recorded on 2026-12-28 on Linux with .NET SDK 10.0.405, after the move to the la
 | Build (`eShop.Web.slnf`) | Passed: 0 errors, 16 warnings, all `NU1903` for the Aspire advisory below |
 | Format check (`dotnet format --verify-no-changes`) | Passed |
 | Unit tests | 73 passed, 0 failed, 0 skipped |
+| Playwright (`e2e/`, 4 tests) | 4 passed, run natively as described in [Playwright](#playwright) |
 
 `Application.UnitTests` has one more test than at the baseline (14), for the `OrderId` serialisation defect. The other projects have the same counts.
 
-Everything listed under [Not run](#not-run) was still not run. The `ClientApp.UnitTests` sources have changed (assertions flagged by the newer MSTest analyzers) and have not been compiled. They are outside `eShop.Web.slnf`, so the format check does not cover them.
+The `ClientApp.UnitTests` sources have changed (assertions flagged by the newer MSTest analyzers) and have not been compiled. They are outside `eShop.Web.slnf`, so the format check does not cover them.
 
 ### Open package findings
 
