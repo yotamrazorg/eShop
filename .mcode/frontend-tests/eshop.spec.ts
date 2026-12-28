@@ -107,8 +107,8 @@ test.describe("Order lifecycle", () => {
     }).toPass({ timeout: 30_000 });
 
     const row = rowsLoc.filter({ has: page.locator(".order-number", { hasText: new RegExp(`^\\s*${newNumber}\\s*$`) }) });
-    await expect(row).toContainText("$199.99").catch(() => {});
-    await expect(row.locator("span.status")).toBeVisible();
+    await expect(row).toContainText("$199.99");
+    await expect(row.locator("span.status")).toHaveText("Submitted");
 
     // Poll up to ~3.5 minutes for Paid (grace period is ~1 min).
     await expect(async () => {
