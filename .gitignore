@@ -493,3 +493,7 @@ $RECYCLE.BIN/
 /playwright/.auth/
 /user.json
 .azure
+.venv/
+venv/
+.pytest_cache/
+*.pyo
