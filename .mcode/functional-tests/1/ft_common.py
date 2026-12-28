@@ -1,11 +1,13 @@
 """Shared helpers for the milestone 1 functional tests (eShop, native lifecycle ports)."""
 
+import atexit
 import base64
 import importlib
 import json
 import os
 import pathlib
 import re
+import shutil
 import sys
 import tempfile
 import threading
@@ -284,13 +286,22 @@ def basket_stubs():
         from grpc_tools import protoc
 
         out = tempfile.mkdtemp(prefix="basket_stubs_")
-        result = protoc.main(["protoc", f"-I{PROTO_DIR}", f"--python_out={out}", f"--grpc_python_out={out}",
-                              str(PROTO_DIR / "basket.proto")])
-        assert result == 0, "protoc failed"
-        sys.path.insert(0, out)
-        messages = importlib.import_module("basket_pb2")
-        services = importlib.import_module("basket_pb2_grpc")
-        _stubs = (messages, services.BasketStub(grpc.insecure_channel(BASKET_GRPC)))
+        try:
+            result = protoc.main(["protoc", f"-I{PROTO_DIR}", f"--python_out={out}", f"--grpc_python_out={out}",
+                                  str(PROTO_DIR / "basket.proto")])
+            assert result == 0, "protoc failed"
+            sys.path.insert(0, out)
+            try:
+                messages = importlib.import_module("basket_pb2")
+                services = importlib.import_module("basket_pb2_grpc")
+            finally:
+                sys.path.remove(out)
+        finally:
+            # Both modules are fully loaded by now, so the generated files are no longer needed.
+            shutil.rmtree(out, ignore_errors=True)
+        channel = grpc.insecure_channel(BASKET_GRPC)
+        atexit.register(channel.close)
+        _stubs = (messages, services.BasketStub(channel))
     return _stubs
 
 
