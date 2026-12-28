@@ -21,7 +21,7 @@ Recorded before any change, at commit `4d184d0`, on Linux with .NET SDK 10.0.405
 
 ## Playwright
 
-Run on Linux with the services started natively, not through the Aspire AppHost: local PostgreSQL, Redis and RabbitMQ, and `dotnet run` for each web and worker project with the settings `AppHost.cs` would pass. The mobile BFF gateway was not started. These results therefore say nothing about the AppHost orchestration itself.
+Run on Linux with the services started natively, not through the Aspire AppHost: local PostgreSQL, Redis and RabbitMQ, and `dotnet run` for each web and worker project with the settings `AppHost.cs` would pass. The mobile BFF gateway was not started. These results therefore say nothing about the AppHost orchestration itself. The runs were made after the other baseline checks, each on the commit named in its column.
 
 | Test | Before any change (`4d184d0`) | Both defects fixed, no package changes (`e862d60`) | After the servicing update (`ef9e6d0`) |
 | --- | --- | --- | --- |
