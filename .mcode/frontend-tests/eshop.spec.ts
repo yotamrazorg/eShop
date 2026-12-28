@@ -1,5 +1,12 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { signIn, addWatchToBag, emptyBag } from "./helpers";
+
+const PRODUCT_LINK = 'a[href^="item/"], a[href^="/item/"]';
+const ORDER_ROWS = ".orders-item:not(.orders-header)";
+
+async function readOrderNumbers(page: Page): Promise<string[]> {
+  return (await page.locator(ORDER_ROWS).locator(".order-number").allInnerTexts()).map((s) => s.trim());
+}
 
 test.describe("Catalog (anonymous)", () => {
   test("home page renders catalog, filters, sort and pager", async ({ page }) => {
@@ -9,14 +16,14 @@ test.describe("Catalog (anonymous)", () => {
     await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
     await expect(page.getByRole("link", { name: /^All \d+/ }).first()).toBeVisible();
     await expect(page.getByRole("combobox", { name: "Sort" })).toBeVisible();
-    await expect(page.locator('a[href^="item/"], a[href^="/item/"]')).toHaveCount(9);
+    await expect(page.locator(PRODUCT_LINK)).toHaveCount(9);
     await expect(page.getByRole("navigation", { name: "Catalog pages" })).toBeVisible();
   });
 
   test("pagination and brand filter URLs render products", async ({ page }) => {
     await page.goto("/?page=2&brand=1");
     await expect(page.getByRole("heading", { level: 1, name: "Ready for a new adventure?" })).toBeVisible();
-    await expect(page.locator('a[href^="item/"], a[href^="/item/"]').first()).toBeVisible();
+    await expect(page.locator(PRODUCT_LINK).first()).toBeVisible();
   });
 
   test("product detail page shows item and add button", async ({ page }) => {
@@ -88,7 +95,7 @@ test.describe("Order lifecycle", () => {
 
     await page.goto("/user/orders");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    const numbersBefore = (await page.locator(".orders-item:not(.orders-header) .order-number").allInnerTexts()).map((s) => s.trim());
+    const numbersBefore = await readOrderNumbers(page);
 
     await addWatchToBag(page);
     await page.goto("/checkout");
@@ -96,11 +103,11 @@ test.describe("Order lifecycle", () => {
     await expect(page).toHaveURL(/\/user\/orders/);
 
     // Find the newly created order row.
-    const rowsLoc = page.locator(".orders-item:not(.orders-header)");
+    const rowsLoc = page.locator(ORDER_ROWS);
     let newNumber = "";
     await expect(async () => {
       await page.reload();
-      const nums = (await page.locator(".orders-item:not(.orders-header) .order-number").allInnerTexts()).map((s) => s.trim());
+      const nums = await readOrderNumbers(page);
       const fresh = nums.filter((n) => n && !numbersBefore.includes(n));
       expect(fresh.length).toBeGreaterThan(0);
       newNumber = fresh[0];
