@@ -63,7 +63,7 @@ Recorded on 2026-12-28 on Linux with .NET SDK 10.0.405, after the move to the la
 
 `Application.UnitTests` has one more test than at the baseline (14), for the `OrderId` serialisation defect. The other projects have the same counts.
 
-Everything listed under [Not run](#not-run) was still not run. The `ClientApp.UnitTests` sources have changed (assertions flagged by the newer MSTest analyzers, and formatting does not apply to them) and have not been compiled.
+Everything listed under [Not run](#not-run) was still not run. The `ClientApp.UnitTests` sources have changed (assertions flagged by the newer MSTest analyzers) and have not been compiled. They are outside `eShop.Web.slnf`, so the format check does not cover them.
 
 ### Open package findings
 
