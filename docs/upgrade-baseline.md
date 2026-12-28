@@ -49,3 +49,26 @@ Both were in the code at the baseline. Neither is caused by an upgrade, and each
 2. `PaymentProcessor` serialised `OrderPaymentSucceededIntegrationEvent.OrderId` as `OrderNumber`, while `Ordering.API` expects `OrderId`.
 
 No unit test covered either one.
+
+## After the .NET servicing update
+
+Recorded on 2026-12-28 on Linux with .NET SDK 10.0.405, after the move to the latest .NET 10 servicing level and the server and test package updates.
+
+| Check | Result |
+| --- | --- |
+| Restore (`eShop.Web.slnf`) | Passed |
+| Build (`eShop.Web.slnf`) | Passed: 0 errors, 16 warnings, all `NU1903` for the Aspire advisory below |
+| Format check (`dotnet format --verify-no-changes`) | Passed |
+| Unit tests | 73 passed, 0 failed, 0 skipped |
+
+`Application.UnitTests` has one more test than at the baseline (14), for the `OrderId` serialisation defect. The other projects have the same counts.
+
+Everything listed under [Not run](#not-run) was still not run. The `ClientApp.UnitTests` sources have changed (assertions flagged by the newer MSTest analyzers, and formatting does not apply to them) and have not been compiled.
+
+### Open package findings
+
+| Package | Finding | Why it is open |
+| --- | --- | --- |
+| `Aspire.Hosting`, `Aspire.Hosting.AppHost` 13.6.x | High, GHSA-f7vh-h5g3-7jrh, fixed in 13.6.5. The advisory concerns the Aspire Dashboard login on macOS | `Aspire.*` packages are upgraded together in the Aspire step |
+| `Duende.IdentityServer` 7.3.2 | Deprecated: critical bugs | Upgraded in the IdentityServer step |
+| `Microsoft.Testing.Platform` 2.0.2, in the four functional test projects | Deprecated: legacy | Comes from `xunit.v3.mtp-v2` 3.2.2, the latest 3.x release; xUnit stays on 3.x |
