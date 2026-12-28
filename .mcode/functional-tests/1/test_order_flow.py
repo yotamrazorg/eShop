@@ -61,8 +61,7 @@ def status_of(user, order_number):
 
 def wait_for_status(user, order_number, wanted):
     ft.wait_until(lambda: status_of(user, order_number) == wanted, PAID_TIMEOUT,
-                  what=f"order {order_number} to reach {wanted} (last: {status_of(user, order_number)})")
-    return ft.get_order(user, order_number)
+                  what=f"order {order_number} to reach {wanted}")
 
 
 def test_flow_checkout_empties_basket(flow, bob, capture):
