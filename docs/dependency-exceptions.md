@@ -21,7 +21,7 @@ Re-check this table whenever `Directory.Packages.props` is next touched for a de
 
 ## Client app packages held behind the latest major
 
-`ClientApp`, `HybridApp` and `ClientApp.UnitTests` set their own versions. These are on the latest release of major 10 (confirmed via NuGet as of 2026-12-29). Revisit them when the client apps move to .NET 11; .NET MAUI 10 support ends on 11 May 2027.
+`ClientApp`, `HybridApp` and `ClientApp.UnitTests` set their own versions. Each is on the latest release of the line that supports .NET 10: major 16 for `CommunityToolkit.Maui` and major 10 for the others (confirmed via NuGet as of 2026-12-29). Revisit them when the client apps move to .NET 11; .NET MAUI 10 support ends on 11 May 2027.
 
 | Package | Version | Latest | Why |
 |---|---|---|---|

@@ -93,7 +93,7 @@ The `ClientApp.UnitTests` sources have changed (assertions flagged by the newer 
 
 Recorded on 2026-12-29 on Linux with .NET SDK 10.0.405, for `ClientApp`, `HybridApp` and `ClientApp.UnitTests`. It replaces the MAUI row under [Not run](#not-run) and the note above that the `ClientApp.UnitTests` sources have not been compiled.
 
-The "before" column is .NET MAUI 9.0.30, at commit `8737b78`, built the same way.
+The "before" column is .NET MAUI 9, at commit `8737b78`, built the same way: 9.0.30 in `ClientApp` and `HybridApp`, and 9.0.40 in `ClientApp.UnitTests`.
 
 | Check | Before | After (MAUI 10.0.130) |
 | --- | --- | --- |
