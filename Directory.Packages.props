@@ -75,11 +75,11 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.22.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.22.0" />
     <!-- IdentityServer -->
-    <PackageVersion Include="Duende.IdentityServer" Version="7.3.2" />
-    <PackageVersion Include="Duende.IdentityServer.AspNetIdentity" Version="7.3.2" />
-    <PackageVersion Include="Duende.IdentityServer.EntityFramework" Version="7.3.2" />
-    <PackageVersion Include="Duende.IdentityServer.EntityFramework.Storage" Version="7.3.2" />
-    <PackageVersion Include="Duende.IdentityServer.Storage" Version="7.3.2" />
+    <PackageVersion Include="Duende.IdentityServer" Version="7.4.15" />
+    <PackageVersion Include="Duende.IdentityServer.AspNetIdentity" Version="7.4.15" />
+    <PackageVersion Include="Duende.IdentityServer.EntityFramework" Version="7.4.15" />
+    <PackageVersion Include="Duende.IdentityServer.EntityFramework.Storage" Version="7.4.15" />
+    <PackageVersion Include="Duende.IdentityServer.Storage" Version="7.4.15" />
     <!-- Grpc -->
     <PackageVersion Include="Grpc.AspNetCore" Version="2.85.0" />
     <PackageVersion Include="Grpc.Net.ClientFactory" Version="2.85.0" />
