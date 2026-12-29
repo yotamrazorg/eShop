@@ -188,7 +188,6 @@
     <mct:InvertedBoolConverter x:Key="InverseBoolConverter" />
     <mct:TextCaseConverter x:Key="ToUpperConverter" Type="Upper" />
     <mct:IsStringNullOrEmptyConverter x:Key="StringNullOrEmptyBoolConverter" />
-    <mct:ItemTappedEventArgsConverter x:Key="ItemTappedEventArgsConverter" />
     <mct:IsListNullOrEmptyConverter x:Key="ListIsNullOrEmptyConverter" />
     <mct:IsListNotNullOrEmptyConverter x:Key="ListIsNotNullOrEmptyConverter" />
     <converters:DoesNotHaveCountConverter x:Key="DoesNotHaveCountConverter" />
@@ -283,22 +282,6 @@
         <Setter Property="TextColor" Value="{AppThemeBinding Dark={StaticResource DarkFontColor}, Light={StaticResource LightFontColor}}" />
         <Setter Property="PlaceholderColor" Value="{AppThemeBinding Dark={StaticResource DarkFontColor}, Light={StaticResource LightFontColor}}" />
         <Setter Property="BackgroundColor" Value="{AppThemeBinding Dark={StaticResource DarkBackgroundColor}, Light={StaticResource LightBackgroundColor}}" />
-    </Style>
-
-    <Style
-        ApplyToDerivedTypes="True"
-        CanCascade="True"
-        TargetType="ImageCell">
-        <Setter Property="TextColor" Value="{StaticResource InverseTextColor}" />
-        <Setter Property="DetailColor" Value="{StaticResource AccentColor}" />
-    </Style>
-
-    <Style
-        ApplyToDerivedTypes="True"
-        CanCascade="True"
-        TargetType="TextCell">
-        <Setter Property="TextColor" Value="{StaticResource InverseTextColor}" />
-        <Setter Property="DetailColor" Value="{StaticResource AccentColor}" />
     </Style>
 
     <Style
