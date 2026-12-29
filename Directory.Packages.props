@@ -18,8 +18,8 @@
     <PackageVersion Include="Aspire.Npgsql.EntityFrameworkCore.PostgreSQL" Version="17.0.2" />
     <PackageVersion Include="Aspire.RabbitMQ.Client" Version="17.0.2" />
     <PackageVersion Include="Aspire.StackExchange.Redis" Version="17.0.2" />
-    <!-- DEPENDENCY EXCEPTION: no stable release exists as of 2026-10-13 (still prerelease-only on the 13.6.x Aspire train); pinned to latest available preview. Re-check before next release. See docs/dependency-exceptions.md. -->
-    <PackageVersion Include="Aspire.Azure.AI.OpenAI" Version="13.6.1-preview.1.26506.6" />
+    <!-- DEPENDENCY EXCEPTION: no stable release exists as of 2026-12-29 (still prerelease-only on the 17.0.x Aspire train); pinned to latest available preview. Re-check before next release. See docs/dependency-exceptions.md. -->
+    <PackageVersion Include="Aspire.Azure.AI.Extensions.OpenAI" Version="17.0.2-preview.1.26615.6" />
     <!-- Version together with Asp.Versioning -->
     <PackageVersion Include="Asp.Versioning.Http" Version="10.2.3" />
     <PackageVersion Include="Asp.Versioning.Http.Client" Version="10.2.0" />
