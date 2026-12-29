@@ -88,3 +88,46 @@ The `ClientApp.UnitTests` sources have changed (assertions flagged by the newer 
 | `Aspire.Hosting`, `Aspire.Hosting.AppHost` 13.6.x | High, GHSA-f7vh-h5g3-7jrh, fixed in 13.6.5. The advisory concerns the Aspire Dashboard login on macOS | `Aspire.*` packages are upgraded together in the Aspire step |
 | `Duende.IdentityServer` 7.3.2 | Deprecated: critical bugs | Upgraded in the IdentityServer step |
 | `Microsoft.Testing.Platform` 2.0.2, in the four functional test projects | Deprecated: legacy | Comes from `xunit.v3.mtp-v2` 3.2.2, the latest 3.x release; xUnit stays on 3.x |
+
+## After the MAUI 10 upgrade
+
+Recorded on 2026-12-29 on Linux with .NET SDK 10.0.405, for `ClientApp`, `HybridApp` and `ClientApp.UnitTests`. It replaces the MAUI row under [Not run](#not-run) and the note above that the `ClientApp.UnitTests` sources have not been compiled.
+
+The "before" column is .NET MAUI 9.0.30, at commit `8737b78`, built the same way.
+
+| Check | Before | After (MAUI 10.0.130) |
+| --- | --- | --- |
+| Build: `ClientApp` (`net10.0-android`, `net10.0`), `HybridApp` (`net10.0-android`), `ClientApp.UnitTests` | Passed, 0 warnings | Passed, 0 warnings |
+| `ClientApp.UnitTests` | 32 passed | 32 passed, 0 failed, 0 skipped |
+| Deprecated packages | `IdentityModel` 7.0.0, `IdentityModel.OidcClient` 6.0.0 | None |
+| Vulnerable packages | None | None |
+
+### Not verified
+
+| Check | Reason | Check before merge |
+| --- | --- | --- |
+| Windows build and tests | No Windows machine | `.github/workflows/pr-validation-maui.yml` on the pull request |
+| iOS and Mac Catalyst builds | Need macOS | Build on a Mac |
+| Release builds, trimming and AOT | Only Debug was built | Publish each target |
+| Running either app: sign-in, catalog, basket, checkout, token refresh and sign-out | No device or emulator | Smoke test on each platform |
+| Layout: safe areas, status bar colour, keyboard panning on the sign-in page | No device or emulator | Compare with the MAUI 9 build |
+
+Two layout differences are expected on Android, where MAUI 10 draws edge to edge: the dimmed backdrop of the catalog item page reaches under the status bar, and on Android 15 and later the areas behind `HybridApp`'s system bars show the page background.
+
+### Build prerequisites
+
+- Linux (Android only): the `maui-android` workload, JDK 21 and the Android SDK.
+- Windows and macOS: the `maui` workload.
+
+### Sign-in
+
+`Duende.IdentityModel.OidcClient` 7.1.1 sends the client secret in the body of the pushed authorization request, where version 6.0.0 used a `Basic` header. No client or server setting changed.
+
+Found, not changed:
+
+- `ClientApp` asks to return to `maui://authcallback` after sign-out, while `Identity.API` registers `maui://authcallback/Account/Redirecting`, so sign-out may not return to the app.
+- `Identity.API` logs that pushed authorization requests need a Duende Business Edition licence or higher. The previous client used them too.
+
+### Follow-up
+
+.NET MAUI 10 is supported until 11 May 2027, so the client apps need another upgrade before then.

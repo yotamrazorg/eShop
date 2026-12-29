@@ -19,6 +19,16 @@ Re-check this table whenever `Directory.Packages.props` is next touched for a de
 2. If a stable release now exists, bump the pin to it, remove the corresponding inline `DEPENDENCY EXCEPTION` comment in `Directory.Packages.props`, and remove the row from this table.
 3. If no stable release exists yet, bump the pin to the latest available prerelease build, rebuild and retest the solution, and update the version number in both the inline comment and this table.
 
+## Client app packages held behind the latest major
+
+`ClientApp`, `HybridApp` and `ClientApp.UnitTests` set their own versions. These are on the latest release of major 10 (confirmed via NuGet as of 2026-12-29). Revisit them when the client apps move to .NET 11; .NET MAUI 10 support ends on 11 May 2027.
+
+| Package | Version | Latest | Why |
+|---|---|---|---|
+| `Microsoft.Maui.Controls`, `Microsoft.Maui.Controls.Maps`, `Microsoft.AspNetCore.Components.WebView.Maui` | `10.0.130` | `11.0.20` | .NET MAUI 11 targets only .NET 11. |
+| `CommunityToolkit.Maui` | `16.0.0` | `18.0.0` | Versions 17 and later target only .NET 11. |
+| `Microsoft.Extensions.Http`, `Microsoft.Extensions.Logging.Debug` | `10.0.16` | `11.0.1` | Kept on the .NET 10 servicing level. |
+
 ## History
 
 - **2026-10-13**: All four packages re-pinned from their prior prerelease builds (`Aspire.*` at `13.6.0-preview.1.26479.8`, `OpenTelemetry.Instrumentation.GrpcNetClient` at `1.15.0-beta.1`) to the latest available prerelease build at the time. No stable release existed for any of the four.
