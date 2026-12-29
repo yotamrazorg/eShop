@@ -104,6 +104,13 @@ Recorded on 2026-12-29 on Linux with .NET SDK 10.0.405, after the move to Aspire
 
 The only deprecation reported is `Microsoft.Testing.Platform` 2.0.2 and its companion packages (legacy), in the four functional test projects, for the reason given above.
 
+Aspire 17 moves two default container images. The licences below are from the `LICENSE` files of the upstream source branches, not from the images themselves. PostgreSQL stays on the `ankane/pgvector:latest` image the AppHost names.
+
+| Image | Before | After | Licence |
+| --- | --- | --- | --- |
+| RabbitMQ | `rabbitmq:4.3` | `rabbitmq:4.4` | [MPL 2.0](https://github.com/rabbitmq/rabbitmq-server/blob/v4.4.x/LICENSE), with some files under Apache 2.0 |
+| Redis | `redis:8.6` | `redis:8.10` | [Your choice of RSALv2, SSPLv1 or AGPLv3](https://github.com/redis/redis/blob/8.10/LICENSE.txt), as for 8.6 |
+
 Not run, so nothing is known about whether they pass after this upgrade. The Docker-dependent checks were left out of this step by decision.
 
 | Check | Reason | Check before merge |
