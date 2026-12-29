@@ -6,8 +6,8 @@ https://aspire.dev/reference/cli/commands/aspire-init/.
 ## What `aspire init` Does
 
 `aspire init` initializes Aspire support in an existing repo or workspace. It scaffolds a
-**minimal AppHost skeleton** plus an `aspire.config.json`, then optionally installs the
-**`aspireify`** agent skill so the AI coding agent can complete the wiring.
+**minimal AppHost skeleton** plus an `aspire.config.json`, then can enable the `aspire` plugin,
+which includes the **`aspireify`** skill, so the AI coding agent can complete the wiring.
 
 It does **not**:
 
@@ -25,7 +25,7 @@ aspire init [options]
 | Option | Purpose |
 |--------|---------|
 | `--language` | `csharp` or `typescript`. Required in `--non-interactive` mode if both paths are available |
-| `--channel` | `stable` (default), `staging`, `daily` |
+| `--file-based` | C# only: create `apphost.cs` even when a `.sln`/`.slnx` is present |
 | `--non-interactive` | **Required for agent execution.** Disables prompts and spinners |
 | `--nologo` | Suppress startup banner / telemetry notice |
 | `--banner` | Show the animated welcome banner |
@@ -37,21 +37,24 @@ aspire init [options]
 
 ### C# Path (`--language csharp`)
 
-- **`apphost.cs`** — single-file AppHost using `#:sdk Aspire.AppHost.Sdk` and `#:package`
-  directives. No `.csproj` is created in the file-based mode.
+- **`apphost.cs`** — single-file AppHost using `#:package` directives
+  (`Aspire.Hosting.AppHost`, `Aspire.Hosting.Dotnet`). No `.csproj` is created in the file-based
+  mode. When a `.sln`/`.slnx` is present, a project-based AppHost is created instead (pass
+  `--file-based` to force the single-file form).
 - **`aspire.config.json`** at repo root.
 
 ### TypeScript Path (`--language typescript`)
 
-- **`apphost.ts`** at repo root.
+- **`apphost.mts`** at repo root (in a nested `aspire-apphost/` package if the repo already has a
+  root `package.json`).
 - **`.aspire/modules/`** generated folder (do not edit by hand — regenerate with `aspire add`).
 - **`aspire.config.json`** at repo root.
 
 ### `aspireify` Skill
 
-- A Markdown skill file is installed into the AI agent's skill directory — the same
-  directory chosen by `aspire agent init` (e.g., `.agents/skills/aspireify/`,
-  `.github/skills/aspireify/`, `.claude/skills/aspireify/`, or `.opencode/skill/aspireify/`).
+- `aspire init` uses the `aspire agent init` setup flow to enable the `aspire` plugin (from
+  `microsoft/aspire-skills`) in the agent's settings; the plugin includes `aspireify`. Aspire
+  skills are no longer copied into the repository.
 - The skill instructs the agent to scan the repo, propose a resource graph, edit the
   AppHost, and validate via `aspire start`.
 
@@ -64,9 +67,10 @@ aspire init [options]
 
 C# has two sub-modes the agent may encounter:
 
-- **Single-file** — `appHost.path` points at `apphost.cs` (uses `#:sdk` directive).
-- **Full project** — `appHost.path` points at a directory containing a `.csproj` plus
-  `Program.cs`. In solution-backed repos, full project mode lets the AppHost participate in IDE and solution workflows.
+- **Single-file** — `appHost.path` points at `apphost.cs` (uses `#:package` directives; older
+  AppHosts use `#:sdk`).
+- **Full project** — `appHost.path` points at the AppHost `.csproj` (or its directory), with
+  `AppHost.cs` or `Program.cs`. In solution-backed repos, full project mode lets the AppHost participate in IDE and solution workflows.
 
 ## End-to-End Sequence
 
@@ -76,10 +80,10 @@ C# has two sub-modes the agent may encounter:
    ```bash
    aspire init --language <csharp|typescript> --non-interactive
    ```
-3. **Confirm artifacts** — `apphost.cs` (or `apphost.ts` + `.aspire/modules/`) and
-   `aspire.config.json` should be in the repo root.
-4. **Confirm `aspireify` skill installed** — the agent's skill directory contains
-   `aspireify/SKILL.md`. If missing, run `aspire agent init` to install it.
+3. **Confirm artifacts** — `apphost.cs` (or a project-based AppHost, or `apphost.mts` +
+   `.aspire/modules/`) and `aspire.config.json` in the repo root.
+4. **Confirm `aspireify` is available** — the `aspire` plugin is enabled in the agent's
+   settings. If not, run `aspire agent init`.
 5. **Hand off to `aspireify`** for wiring:
    - Scan repo and discover existing projects, services, containers
    - Ask the user clarifying questions (which services to orchestrate, hardcoded ports,
@@ -92,7 +96,7 @@ C# has two sub-modes the agent may encounter:
 
 ## Project-Local Skill Precedence
 
-`aspire init` installs `aspireify` into the project's skill directory when an agent skill location is detected.
+Before Aspire 17, `aspire init` copied `aspireify` into the project's skill directory.
 When a project-local `.agents/skills/aspireify/SKILL.md` (or equivalent location) is
 present, **defer to it and warn the user** — the project-local copy may carry repo-specific
 guidance.
@@ -106,8 +110,8 @@ The same precedence applies to a legacy `.agents/skills/aspire-init/SKILL.md` fr
 |---------|-------|----------|
 | `aspire init` reports an AppHost already exists | Repo is already an Aspire app | Stop. Route to `aspireify` or `aspire-orchestration` |
 | `aspire init` fails without `--language` in `--non-interactive` | CLI needs the language explicitly when prompts are disabled | Re-run with `--language csharp` or `--language typescript` |
-| Skeleton dropped but no `aspireify` skill | Agent skill directory not detected during init | Run `aspire agent init` to install `aspireify`, then continue |
-| `apphost.cs` references a missing `#:package` | Channel mismatch or transient feed issue | Re-run with `--channel stable` (or `daily` for pre-release) |
+| Skeleton dropped but `aspireify` is not available | `aspire` plugin not enabled for the agent | Run `aspire agent init`, then continue |
+| `apphost.cs` references a missing `#:package` | Channel mismatch or transient feed issue | Check the versions on the `#:package` lines and the configured NuGet sources |
 | `aspire start` after wiring fails immediately | Wiring incomplete or wrong AppHost path | Re-invoke `aspireify`; confirm `aspire.config.json` `appHost.path` is correct |
 
 ## Don't Do This
@@ -119,5 +123,5 @@ The same precedence applies to a legacy `.agents/skills/aspire-init/SKILL.md` fr
 - **Don't install the obsolete Aspire workload** (`dotnet workload install aspire`). Use
   `aspire init`, `aspire new`, or `aspire add` instead.
 - **Don't perform the resource wiring inside this skill.** Hand off to `aspireify`. This
-  skill's job ends when the skeleton + `aspire.config.json` + `aspireify` skill are in
-  place.
+  skill's job ends when the skeleton + `aspire.config.json` are in place and `aspireify` is
+  available.

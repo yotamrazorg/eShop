@@ -16,10 +16,14 @@ Packages named `Aspire.Hosting.*` — maintained by the Aspire team and ship wit
 
 | Package | Unlocks |
 |---------|---------|
+| `Aspire.Hosting.Dotnet` | `AddDotnetProject()` (.NET projects and file-based apps) |
 | `Aspire.Hosting.Python` | `AddPythonApp()`, `AddUvicornApp()` |
 | `Aspire.Hosting.JavaScript` | `AddJavaScriptApp()`, `AddNodeApp()`, `AddViteApp()`, `.WithYarn()`, `.WithPnpm()` |
 | `Aspire.Hosting.PostgreSQL` | `AddPostgres()`, `AddDatabase()` |
 | `Aspire.Hosting.Redis` | `AddRedis()` |
+| `Aspire.Hosting.Go` | `AddGoApp()` |
+| `Aspire.Hosting.Rust` (preview) | `AddRustApp()` |
+| `Aspire.Hosting.Java` (preview) | `AddJavaApp()` |
 
 #### Tier 2: Community Toolkit packages (use when no first-party exists)
 
@@ -27,9 +31,8 @@ Packages named `CommunityToolkit.Aspire.Hosting.*` — maintained by the communi
 
 | Package | Unlocks |
 |---------|---------|
-| `CommunityToolkit.Aspire.Hosting.Golang` | `AddGolangApp()` — handles `go run .`, working dir, PORT env |
-| `CommunityToolkit.Aspire.Hosting.Rust` | `AddRustApp()` |
-| `CommunityToolkit.Aspire.Hosting.Java` | Java hosting support |
+| `CommunityToolkit.Aspire.Hosting.GoFeatureFlag` | `AddGoFeatureFlag()` |
+| `CommunityToolkit.Aspire.Hosting.RustFs` | `AddRustFs()` |
 
 These provide typed APIs with proper endpoint handling, health checks, and dashboard integration — significantly better than raw executables.
 
@@ -46,8 +49,8 @@ aspire docs search "golang"
 aspire docs search "python uvicorn"
 
 # Get a specific doc page by slug (returned from search results)
-aspire docs get "redis-integration"
-aspire docs get "go-integration"
+aspire docs get "set-up-redis-in-the-apphost"
+aspire docs get "set-up-go-apps-in-the-apphost"
 
 # Find the exact C# / TypeScript API reference entry for a builder method
 aspire docs api search "AddRedis" --language csharp
@@ -69,10 +72,10 @@ Before modeling environment variables, passwords, ports, or volumes for a typed 
 
 ```bash
 # Check what AddPostgres manages automatically
-aspire docs get "postgresql-hosting-integration" --section "Connection properties"
+aspire docs get "connect-to-postgresql" --section "Connection properties"
 
 # Check what AddSqlServer manages
-aspire docs get "sql-server-integration" --section "Hosting integration"
+aspire docs get "connect-to-sql-server" --section "Connection properties"
 ```
 
 Look for the **"Connection properties"** section — it lists what the integration injects into consuming services. If it lists `Password`, `Host`, `Port` — the integration manages those. Do not create `AddParameter()` for values the integration already handles.
@@ -94,11 +97,12 @@ To add an integration package (which unlocks typed builder methods):
 # First-party
 aspire add redis
 aspire add python
-aspire add nodejs
+aspire add javascript
+aspire add go
 
 # Community Toolkit
-aspire add communitytoolkit-golang
-aspire add communitytoolkit-rust
+aspire add communitytoolkit-gofeatureflag
+aspire add communitytoolkit-rustfs
 ```
 
 After adding, run `aspire restore` (TypeScript) or `dotnet restore` (C#) to update available APIs, then check what methods are now available.
@@ -115,18 +119,18 @@ After adding, run `aspire restore` (TypeScript) or `dotnet restore` (C#) to upda
 ```csharp
 // C#: api gets the database connection string injected automatically
 var db = builder.AddPostgres("pg").AddDatabase("mydb");
-var api = builder.AddCSharpApp("api", "../src/Api")
+var api = builder.AddDotnetProject("api", "../src/Api")
     .WithReference(db);
 
 // C#: frontend gets service discovery URL for api
-var frontend = builder.AddCSharpApp("web", "../src/Web")
+var frontend = builder.AddDotnetProject("web", "../src/Web")
     .WithReference(api);
 ```
 
 ```typescript
 // TypeScript equivalent
 const db = await builder.addPostgres("pg").addDatabase("mydb");
-const api = await builder.addCSharpApp("api", "./src/Api")
+const api = await builder.addDotnetProject("api", "./src/Api")
     .withReference(db);
 ```
 
@@ -137,7 +141,7 @@ const api = await builder.addCSharpApp("api", "./src/Api")
 **`WithEnvironment()`** injects raw environment variables. Use this for custom config that isn't a service reference:
 
 ```csharp
-var api = builder.AddCSharpApp("api", "../src/Api")
+var api = builder.AddDotnetProject("api", "../src/Api")
     .WithEnvironment("FEATURE_FLAG_X", "true")
     .WithEnvironment("API_KEY", someParameter);
 ```
@@ -165,11 +169,11 @@ If none of those apply, steer the user toward managed ports.
 
 ```csharp
 // Let Aspire assign a random port (recommended for most cases)
-var api = builder.AddCSharpApp("api", "../src/Api")
+var api = builder.AddDotnetProject("api", "../src/Api")
     .WithHttpsEndpoint();
 
 // Use a specific port only when the user confirms it is required
-var api = builder.AddCSharpApp("api", "../src/Api")
+var api = builder.AddDotnetProject("api", "../src/Api")
     .WithHttpsEndpoint(port: 5001);
 
 // For services that read the port from an env var
@@ -201,7 +205,7 @@ var legacy = builder.AddJavaScriptApp("legacy", "../legacy", "start")
 **`WithEndpoint()`** — expose a non-HTTP endpoint (gRPC, TCP, custom protocols):
 
 ```csharp
-var grpcService = builder.AddCSharpApp("grpc", "../src/GrpcService")
+var grpcService = builder.AddDotnetProject("grpc", "../src/GrpcService")
     .WithEndpoint("grpc", endpoint =>
     {
         endpoint.Port = 5050;
@@ -263,7 +267,7 @@ Customize how endpoints appear in the Aspire dashboard:
 
 ```csharp
 // Named endpoints for clarity
-var api = builder.AddCSharpApp("api", "../src/Api")
+var api = builder.AddDotnetProject("api", "../src/Api")
     .WithHttpsEndpoint(name: "public", port: 8443)
     .WithHttpsEndpoint(name: "internal", port: 8444);
 ```
@@ -276,7 +280,7 @@ For `dev.localhost` cookie isolation and config-based subdomain setup, see Step 
 
 ```csharp
 var db = builder.AddPostgres("pg").AddDatabase("mydb");
-var api = builder.AddCSharpApp("api", "../src/Api")
+var api = builder.AddDotnetProject("api", "../src/Api")
     .WithReference(db)
     .WaitFor(db);  // Don't start api until db is healthy
 ```
@@ -286,11 +290,11 @@ Always pair `WithReference()` with `WaitFor()` for infrastructure dependencies (
 **`WaitForCompletion()`** — wait for a resource to run to completion (exit successfully). Use for init containers, database migrations, or seed data scripts:
 
 ```csharp
-var migration = builder.AddCSharpApp("migration", "../src/MigrationRunner")
+var migration = builder.AddDotnetProject("migration", "../src/MigrationRunner")
     .WithReference(db)
     .WaitFor(db);
 
-var api = builder.AddCSharpApp("api", "../src/Api")
+var api = builder.AddDotnetProject("api", "../src/Api")
     .WithReference(db)
     .WaitFor(db)
     .WaitForCompletion(migration);  // Don't start until migration finishes
@@ -302,14 +306,14 @@ var api = builder.AddCSharpApp("api", "../src/Api")
 
 ```csharp
 // ❌ WRONG — connection string visible in process arguments
-var migrator = builder.AddCSharpApp("migrator", "../util/Migrator")
+var migrator = builder.AddDotnetProject("migrator", "../util/Migrator")
     .WithArgs(context =>
     {
         context.Args.Add(db.Resource.ConnectionStringExpression);
     });
 
 // ✅ CORRECT — pass secrets via environment variables
-var migrator = builder.AddCSharpApp("migrator", "../util/Migrator")
+var migrator = builder.AddDotnetProject("migrator", "../util/Migrator")
     .WithEnvironment("DB_CONNECTION_STRING", db.Resource.ConnectionStringExpression);
 ```
 
@@ -367,9 +371,9 @@ This happens automatically for databases added to a server resource. For custom 
 
 ```csharp
 var backend = builder.AddResource(new ContainerResource("backend-group"));
-var api = builder.AddCSharpApp("api", "../src/Api")
+var api = builder.AddDotnetProject("api", "../src/Api")
     .WithParentRelationship(backend);
-var worker = builder.AddCSharpApp("worker", "../src/Worker")
+var worker = builder.AddDotnetProject("worker", "../src/Worker")
     .WithParentRelationship(backend);
 ```
 

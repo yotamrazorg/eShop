@@ -1,14 +1,34 @@
 # C# AppHost Authoring
 
-Patterns for editing C# AppHosts — both SDK-style (`.csproj` + `Program.cs`) and
-file-based (`apphost.cs` with `#:sdk` / `#:package` directives).
+Patterns for editing C# AppHosts — both project-based (`.csproj` + `AppHost.cs` or
+`Program.cs`) and file-based (`apphost.cs` with `#:` directives).
 
 > Look up unfamiliar API: `aspire docs api search <query> --language csharp`
 > then `aspire docs api get <id>`. Don't guess overloads.
 
-## SDK-style (.csproj)
+## Project-based (.csproj)
 
-`Program.cs`:
+The AppHost is a `Microsoft.NET.Sdk` project that references the Aspire hosting
+packages:
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Omit Version when the repo uses central package management -->
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="17.0.2" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
+  </ItemGroup>
+</Project>
+```
+
+Building or running a C# AppHost needs the Aspire CLI bundle, so install an
+Aspire CLI compatible with the package version first.
+
+`AppHost.cs` (or `Program.cs`):
 
 ```csharp
 var builder = DistributedApplication.CreateBuilder(args);
@@ -16,13 +36,13 @@ var builder = DistributedApplication.CreateBuilder(args);
 var pg = builder.AddPostgres("pg").AddDatabase("appdb");
 var cache = builder.AddRedis("cache");
 
-var api = builder.AddProject<Projects.Api>("api")
+var api = builder.AddDotnetProject("api", "../Api/Api.csproj")
     .WithReference(pg)
     .WithReference(cache)
     .WaitFor(pg)
     .WithExternalHttpEndpoints();
 
-builder.AddProject<Projects.Worker>("worker")
+builder.AddDotnetProject("worker", "../Worker/Worker.csproj")
     .WithReference(pg)
     .WaitFor(pg);
 
@@ -34,32 +54,32 @@ builder.AddNextJsApp("web", "../web")
 builder.Build().Run();
 ```
 
-The `Projects.X` strongly-typed reference comes from the SDK — `<Sdk Name="Aspire.AppHost.Sdk" />`
-in `.csproj` and `<ProjectReference>` for each project.
+`AddDotnetProject` (package `Aspire.Hosting.Dotnet`) takes a path relative to the
+AppHost directory, and the AppHost needs no `ProjectReference` to that project.
 
-For projects not in the SDK references, use the path overload:
-
-```csharp
-builder.AddProject("api", "../Api/Api.csproj")
-    .WithReference(pg);
-```
+Older AppHosts use `<Sdk Name="Aspire.AppHost.Sdk" />` and
+`AddProject<Projects.X>`. Both are obsolete in Aspire 17. If a `Microsoft.NET.Sdk`
+AppHost still uses `AddProject<Projects.X>`, the `Projects.X` class is generated
+only for a `ProjectReference` marked
+`IsAspireProjectResource="true" ReferenceOutputAssembly="false"`.
 
 ## File-based AppHost (apphost.cs)
 
-Top of file uses `#:sdk` and `#:package` directives — no `.csproj` required:
+Top of file uses `#:package` directives — no `.csproj` required:
 
 ```csharp
-#:sdk Aspire.AppHost.Sdk
-#:package Aspire.Hosting.PostgreSQL@13.*
-#:package Aspire.Hosting.Redis@13.*
-#:package Aspire.Hosting.NodeJs@13.*
+#:package Aspire.Hosting.AppHost@17.0.2
+#:package Aspire.Hosting.Dotnet@17.0.2
+#:package Aspire.Hosting.PostgreSQL@17.0.2
+#:package Aspire.Hosting.Redis@17.0.2
+#:package Aspire.Hosting.JavaScript@17.0.2
 
 var builder = DistributedApplication.CreateBuilder(args);
 
 var pg = builder.AddPostgres("pg").AddDatabase("appdb");
 var cache = builder.AddRedis("cache");
 
-var api = builder.AddProject("api", "../Api/Api.csproj")
+var api = builder.AddDotnetProject("api", "../Api/Api.csproj")
     .WithReference(pg)
     .WithReference(cache)
     .WithExternalHttpEndpoints();
@@ -71,14 +91,14 @@ builder.AddNextJsApp("web", "../web")
 builder.Build().Run();
 ```
 
-In file-based mode you cannot use `Projects.X` strongly-typed references — use
-the path overload of `AddProject`.
+Older file-based AppHosts use `#:sdk Aspire.AppHost.Sdk@<version>` instead of the
+`Aspire.Hosting.AppHost` package directive.
 
 ## Common Builder Methods
 
 | Method | Purpose |
 |--------|---------|
-| `AddProject<T>(name)` / `AddProject(name, path)` | Add a .NET project |
+| `AddDotnetProject(name, path)` | Add a .NET project or file-based app |
 | `AddContainer(name, image)` | Add a container |
 | `AddDockerfile(name, contextPath)` | Build from a Dockerfile |
 | `AddNodeApp(name, scriptPath)` | Plain Node service |
@@ -99,7 +119,7 @@ the path overload of `AddProject`.
 (rather than throwing). Use this to layer endpoint config across helpers.
 
 ```csharp
-var api = builder.AddProject<Projects.Api>("api")
+var api = builder.AddDotnetProject("api", "../Api/Api.csproj")
     .WithEndpoint("admin", e => e.Port = 9000)
     .WithEndpoint("admin", e => e.ExcludeReferenceEndpoint = true);
 //                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -116,8 +136,8 @@ var aca = builder.AddAzureContainerAppEnvironment("aca");
 var aks = builder.AddAzureKubernetesEnvironment("aks")
     .WithSystemNodePool("Standard_D2s_v5", minCount: 1, maxCount: 3);
 
-builder.AddProject<Projects.Api>("api").WithComputeEnvironment(aca);
-builder.AddProject<Projects.Worker>("worker").WithComputeEnvironment(aks);
+builder.AddDotnetProject("api", "../Api/Api.csproj").WithComputeEnvironment(aca);
+builder.AddDotnetProject("worker", "../Worker/Worker.csproj").WithComputeEnvironment(aks);
 ```
 
 Plain Kubernetes (Helm-based): `AddKubernetesEnvironment("k8s")`.
@@ -168,7 +188,7 @@ builder.SubscribeAfterResourcesCreated(async e => { /* runs after creation */ })
 ## HTTP Commands
 
 ```csharp
-builder.AddProject<Projects.Api>("api")
+builder.AddDotnetProject("api", "../Api/Api.csproj")
     .WithHttpCommand("/admin/sync", "Sync now", commandOptions: new()
     {
         ResultMode = HttpCommandResultMode.Auto  // None | Auto | Json | Text

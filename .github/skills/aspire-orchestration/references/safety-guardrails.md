@@ -10,9 +10,11 @@ Issue [#15801](https://github.com/microsoft/aspire/issues/15801) documented 5 sp
 
 ## Rule 1: ALWAYS `aspire start` — NEVER `dotnet run`
 
-### Why `dotnet run` Is Dangerous for AppHosts
+### Why `dotnet run` Is Wrong for AppHosts
 
-The AppHost project is an **orchestrator**, not a regular .NET app. Running it with `dotnet run`:
+The AppHost project is an **orchestrator**, not a regular .NET app. Since Aspire 17, `dotnet run`
+on a C# AppHost hands it to `aspire run`, which stays in the **foreground** and blocks the agent's
+terminal. Older AppHosts can instead run outside the CLI, which:
 
 - **Bypasses the Aspire CLI orchestration layer** — resources don't get managed lifecycle
 - **No dashboard** — the Aspire developer dashboard won't launch
@@ -44,7 +46,7 @@ For AI agents, **always use `aspire start`** — it runs in the background and r
 ### Recovery If `dotnet run` Was Used
 
 ```bash
-# Kill the dotnet process manually (find PID first)
+aspire stop   # an older AppHost that ran outside the CLI must be killed by PID instead
 # Then start correctly:
 aspire start
 ```
@@ -72,7 +74,7 @@ aspire wait apiservice
 aspire wait postgres --timeout 120
 
 # ✅ Wait then interact
-aspire wait apiservice && curl $(aspire describe apiservice --format Json | jq -r '.endpoints[0].url')
+aspire wait apiservice && curl $(aspire describe apiservice --format Json | jq -r '.resources[0].urls[0].url')
 ```
 
 ### Machine-Readable Output
@@ -165,7 +167,7 @@ Aspire orchestrates multiple processes (your services, databases, message broker
 aspire stop
 
 # ✅ Verify everything stopped
-aspire ps  # should show no running resources
+aspire ps  # should show no running AppHosts
 ```
 
 ### Recovery from Orphaned Processes
@@ -194,7 +196,7 @@ Text output is formatted for humans and may change between versions. JSON output
 ### Examples
 
 ```bash
-# ✅ Machine-readable resource list
+# ✅ Machine-readable list of running AppHosts
 aspire ps --format Json
 
 # ✅ Get specific resource details
@@ -210,11 +212,11 @@ aspire describe --format Json | jq '.resources[] | select(.state == "Running")'
 |-------|-----------|
 | `aspire start --format json` may emit human-readable text before JSON ([#15843](https://github.com/microsoft/aspire/issues/15843)) | Strip non-JSON lines before parsing |
 | `aspire stop` does NOT support `--format json` yet | Use exit code for success/failure |
-| `aspire ps --format Json` returns `name` and `displayName` fields | Use `displayName` for `aspire wait` — the `name` field may be rejected ([#15842](https://github.com/microsoft/aspire/issues/15842)) |
+| `aspire describe --format Json` returns `name` and `displayName` fields | Use `displayName` for `aspire wait` — the `name` field may be rejected ([#15842](https://github.com/microsoft/aspire/issues/15842)) |
 
 ### Hidden Resources and `--include-hidden`
 
-`aspire ps`, `aspire describe`, and other CLI commands **filter out resources marked as
+`aspire describe` and other resource-level CLI commands **filter out resources marked as
 hidden in the AppHost** (proxies, helper containers, migration jobs, etc.).
 This filtering is correct for normal workflows — agents and humans see only the resources they
 care about, not the implementation scaffolding.
@@ -226,15 +228,14 @@ Use `--include-hidden` when:
 | Debugging a proxy or sidecar | Proxies are hidden by default; you need their state to diagnose connectivity |
 | Investigating helper containers | Helper containers (e.g. wait-for-it shims, init containers) are hidden |
 | Tracking down migration jobs | Migration / seed jobs are typically hidden once they finish |
-| Expected resources are missing from `aspire ps` | The resource may exist but be marked hidden — confirm with `--include-hidden` before assuming the AppHost is wrong |
+| Expected resources are missing from `aspire describe` | The resource may exist but be marked hidden — confirm with `--include-hidden` before assuming the AppHost is wrong |
 | Parsing for completeness in agent automation | A full-graph view requires explicit opt-in |
 
 ```bash
 # ✅ Normal flow — filtered (correct for most tasks)
-aspire ps --format Json
+aspire describe --format Json
 
 # ✅ Debugging / completeness — include hidden resources
-aspire ps --include-hidden --format Json
 aspire describe --include-hidden --format Json
 ```
 
@@ -264,7 +265,7 @@ aspire agent init --non-interactive
 
 | Mistake Made | Recovery Steps |
 |-------------|---------------|
-| Used `dotnet run` on AppHost | Kill the process, run `aspire start` |
+| Used `dotnet run` on AppHost | `aspire stop` (or kill the process), run `aspire start` |
 | Used `dotnet build` and got file locks | `aspire stop`, wait 2s, then `dotnet build` or `aspire start` |
 | Used `curl` polling and got false results | `aspire wait <resource>`, then use endpoints from `aspire describe` |
 | Left Aspire running, now ports conflict | `aspire stop`, then `aspire start` |

@@ -43,9 +43,9 @@ of the following before running `aspire init`:
 
 | Signal | How to Detect | Meaning |
 |--------|---------------|---------|
-| No C# AppHost | No `.csproj` containing `Aspire.AppHost.Sdk` | OK to init |
-| No file-based AppHost | No `apphost.cs` with `#:sdk Aspire.AppHost.Sdk` | OK to init |
-| No TypeScript AppHost | No `apphost.ts` in repo root | OK to init |
+| No C# AppHost | No non-test `.csproj` referencing `Aspire.Hosting.AppHost` or using `Aspire.AppHost.Sdk` | OK to init |
+| No file-based AppHost | No `apphost.cs`, and no `.cs` file with `#:package Aspire.Hosting.AppHost` or `#:sdk Aspire.AppHost.Sdk` | OK to init |
+| No TypeScript AppHost | No `apphost.mts` or `apphost.ts` in repo root or `aspire-apphost/` | OK to init |
 | No Aspire config | No `aspire.config.json` in repo root | OK to init |
 | User intent | Explicit "add Aspire", "scaffold Aspire", "aspire init" | OK to init |
 
@@ -93,11 +93,12 @@ and need an AppHost added alongside them:
    aspire init --language typescript --non-interactive
    ```
 3. `aspire init` drops:
-   - The AppHost skeleton (`apphost.cs` with `#:sdk` directives, **or** `apphost.ts` with the
-     generated `.aspire/modules/` folder)
+   - The AppHost skeleton (`apphost.cs` with `#:package` directives, or a project-based AppHost
+     when a `.sln`/`.slnx` is present, **or** `apphost.mts` with the generated `.aspire/modules/`
+     folder)
    - AppHost configuration describing language + AppHost path
-   - The **`aspireify`** agent skill into the project's skill directory (same one
-     `aspire agent init` uses)
+   - Agent settings that enable the `aspire` plugin, which includes the **`aspireify`** skill
+     (same setup flow as `aspire agent init`)
 4. **Hand off to `aspireify`** — `aspire init` does **not** wire resources, projects, or
    integrations on its own.
 5. After `aspireify` finishes wiring, validate via `aspire start`
@@ -123,7 +124,7 @@ If `.agents/skills/aspire-init/SKILL.md` exists project-locally (legacy install 
 older `aspire init` run), **warn the user and defer to it**. The legacy project-local skill
 may carry repo-specific guidance that should not be overridden by this in-plugin skill.
 
-The project-local `aspireify` skill (installed by `aspire init`) takes precedence
+A project-local `aspireify` skill (copied by `aspire init` before Aspire 17) takes precedence
 over this plugin's in-plugin `aspireify` for the same reason — defer to the project-local
 copy and warn.
 
@@ -136,7 +137,7 @@ copy and warn.
 | `aspire new` rejects `--output` path | Path exists and is non-empty | Use a different `--output` or empty the directory |
 | `aspire` command not found | CLI not installed | `dotnet tool install -g Aspire.Cli` (.NET 10) or `curl -sSL https://aspire.dev/install.sh \| bash` |
 | `aspire doctor` reports missing .NET 10 | SDK missing | Install .NET 10 SDK before retrying |
-| `aspire init` succeeded but no `aspireify` skill installed | Agent skill directory not detected | Run `aspire agent init` to install `aspireify`, then continue wiring |
+| `aspire init` succeeded but `aspireify` is not available | `aspire` plugin not enabled for your agent | Run `aspire agent init --skills aspire`, then continue wiring |
 | Skeleton dropped but resources not wired | Expected — `aspire init` does not wire | Hand off to `aspireify` |
 
 ## References

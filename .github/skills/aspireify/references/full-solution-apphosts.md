@@ -8,7 +8,7 @@ This is the high-friction path: solution-backed repos often have older bootstrap
 
 Load this reference when any of the following are true:
 
-- `appHost.path` points to a directory containing `apphost.cs` and a `.csproj`
+- `appHost.path` points to an AppHost `.csproj` (or its directory) rather than a single-file `apphost.cs`
 - a `.sln` or `.slnx` exists near the AppHost
 - the repo has a root `global.json`
 - selected .NET services still use `Program.cs` + `Startup.cs`, `Host.CreateDefaultBuilder`, `ConfigureWebHostDefaults`, `UseStartup`, or other `IHostBuilder` patterns
@@ -17,7 +17,7 @@ Load this reference when any of the following are true:
 
 Treat these repos as **solution-aware C# init**, not as generic AppHost setup.
 
-- The AppHost may need project references
+- `AddDotnetProject` needs no project references, so the solution and CI must still build the services
 - The AppHost may need its own SDK boundary
 - The solution may or may not be able to own the AppHost safely
 - ServiceDefaults changes may require bootstrap modernization
@@ -39,7 +39,7 @@ For every `.csproj` in the solution, determine its role:
 | **Test project** | References xUnit/NUnit/MSTest, or name ends in `.Test`/`.Tests`/`.IntegrationTest` | Skip |
 | **Migration runner** | Name contains `Migrat`, or references `DbUp`/`FluentMigrator`/EF migrations tooling | Special handling — see below |
 | **Utility/tool** | Located in `util/`, `tools/`, or `scripts/` directories; not a long-running service | Skip unless user requests |
-| **AppHost** | `IsAspireHost` = `true` | Skip — this is the host itself |
+| **AppHost** | References the `Aspire.Hosting.AppHost` package (older: `Aspire.AppHost.Sdk`), and is not a test project | Skip — this is the host itself |
 
 Run `dotnet msbuild <project> -getProperty:OutputType` to classify. For large solutions, batch these calls.
 
@@ -102,11 +102,11 @@ Present the user with options:
 
 ```csharp
 var db = builder.AddSqlServer("mssql").AddDatabase("vault");
-var migrator = builder.AddProject<Projects.Migrator>("migrator")
+var migrator = builder.AddDotnetProject("migrator", "../util/Migrator/Migrator.csproj")
     .WithReference(db)
     .WaitFor(db);
 
-var api = builder.AddProject<Projects.Api>("api")
+var api = builder.AddDotnetProject("api", "../src/Api/Api.csproj")
     .WithReference(db)
     .WaitForCompletion(migrator);  // api waits for migrations to finish
 ```
@@ -237,7 +237,7 @@ Do **not** silently jam ServiceDefaults into the old shape. **Do not create adap
 There are exactly two options. Present them clearly:
 
 1. **Skip ServiceDefaults for now** (recommended for initial setup)
-   - Model the service in the AppHost with `AddProject<T>()` or `AddCSharpApp()`
+   - Model the service in the AppHost with `AddDotnetProject()`
    - The service appears in the dashboard, gets environment wiring, and shows logs
    - No code changes to the service project needed
    - Health checks, service discovery, and OTel from ServiceDefaults are deferred
@@ -300,13 +300,19 @@ For non-web workers, `MapDefaultEndpoints()` usually does not apply unless the a
 
 ## AppHost project references
 
-For full project mode, prefer explicit project references from the AppHost to selected .NET services:
+`AddDotnetProject` takes a path, so the AppHost needs no `ProjectReference` to the
+.NET services it runs. Building the AppHost does not build them, so keep them in
+the solution and in CI builds.
 
-```bash
-dotnet add <AppHost.csproj> reference <Api.csproj>
+An existing AppHost that still uses the obsolete `AddProject<Projects.X>` needs a
+reference marked for project metadata (an unmarked `ProjectReference` is an
+ordinary library reference):
+
+```xml
+<ProjectReference Include="..\Api\Api.csproj"
+                  IsAspireProjectResource="true"
+                  ReferenceOutputAssembly="false" />
 ```
-
-This keeps solution-backed AppHosts easier to navigate and build.
 
 ## Validation checklist for full-solution mode
 

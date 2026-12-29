@@ -83,20 +83,24 @@ Tell the user: *"This is a yarn workspace monorepo — I'll skip `.withYarn()` o
 
 ### package.json
 
-If one exists at the root, augment it (do not overwrite). Add/merge these scripts that delegate to the Aspire CLI:
+If `aspire init` found an existing root `package.json`, it created a nested
+`aspire-apphost/` package for the AppHost. Configure that package and leave the root
+one alone.
+
+If the AppHost's `package.json` already exists, augment it (do not overwrite).
+Add/merge these scripts that delegate to the Aspire CLI:
 
 ```json
 {
   "type": "module",
   "scripts": {
-    "dev": "aspire run",
-    "build": "tsc",
-    "watch": "tsc --watch"
+    "aspire:start": "aspire run",
+    "aspire:build": "tsc -p tsconfig.apphost.json"
   }
 }
 ```
 
-If no root `package.json` exists, create a minimal one matching the canonical Aspire template:
+If there is no `package.json`, create a minimal one matching the Aspire template:
 
 ```json
 {
@@ -104,9 +108,12 @@ If no root `package.json` exists, create a minimal one matching the canonical As
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "aspire run",
-    "build": "tsc",
-    "watch": "tsc --watch"
+    "aspire:start": "aspire run",
+    "aspire:build": "tsc -p tsconfig.apphost.json",
+    "aspire:dev": "tsc --watch -p tsconfig.apphost.json",
+    "dev": "npm run aspire:start",
+    "build": "npm run aspire:build",
+    "watch": "npm run aspire:dev"
   },
   "engines": {
     "node": "^20.19.0 || ^22.13.0 || >=24"
@@ -120,15 +127,17 @@ Never overwrite existing `scripts`, `dependencies`, or `devDependencies` — mer
 
 Run `aspire restore` to generate the `.aspire/modules/` directory with TypeScript SDK bindings, then install dependencies with the repo's package manager (`npm install`, `pnpm install`, or `yarn`).
 
-### tsconfig.json
+### tsconfig.apphost.json
 
 Augment if it exists:
 
-- Ensure `".aspire/modules/**/*.ts"` and `"apphost.ts"` are in `include`
+- Ensure `".aspire/modules/**/*.mts"` and `"apphost.mts"` are in `include`
 - Ensure `"module"` is `"nodenext"` or `"node16"` (ESM required)
 - Ensure `"moduleResolution"` matches
 
-If no `tsconfig.json` exists and `aspire restore` didn't create one, create a minimal one:
+Older AppHosts (`apphost.ts`, `.modules/`) use `tsconfig.json`; keep their existing file names.
+
+If it doesn't exist and `aspire restore` didn't create one, create a minimal one:
 
 ```json
 {
@@ -141,7 +150,7 @@ If no `tsconfig.json` exists and `aspire restore` didn't create one, create a mi
     "outDir": "./dist",
     "rootDir": "."
   },
-  "include": ["apphost.ts", ".aspire/modules/**/*.ts"]
+  "include": ["apphost.mts", ".aspire/modules/**/*.mts"]
 }
 ```
 

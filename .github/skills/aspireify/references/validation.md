@@ -11,9 +11,9 @@ and hands off to `aspire-orchestration`.
 # 1. Start the AppHost in the background, JSON output for parsing
 aspire start --non-interactive --format Json
 
-# 2. Wait for each declared resource (use displayName from aspire ps)
-aspire ps --format Json --include-hidden     # also lists hidden resources
-aspire wait <displayName>                     # repeat per resource
+# 2. Wait for each declared resource (use displayName from aspire describe)
+aspire describe --format Json --include-hidden   # also lists hidden resources
+aspire wait <displayName>                        # repeat per resource
 
 # 3. Sanity-check the resource graph
 aspire describe --format Json --include-hidden
@@ -36,8 +36,9 @@ Strip non-JSON lines before parsing.
 
 ## Why `--include-hidden`
 
-`aspire ps` and `aspire describe` filter hidden resources (proxies,
-helper containers, migration jobs) by default. During validation use
+`aspire describe` filters hidden resources (proxies,
+helper containers, migration jobs) by default; `aspire ps` lists running AppHosts,
+not resources. During validation use
 `--include-hidden` so you don't miss anything that `aspire start` actually started.
 
 ## Why `aspire wait` not curl loops
@@ -48,7 +49,7 @@ container-internal health.
 
 > **Resource-name gotcha** ([#15842](https://github.com/microsoft/aspire/issues/15842)):
 > `aspire wait` rejects the `name` field — pass `displayName` from
-> `aspire ps --format Json` instead.
+> `aspire describe --format Json` instead.
 
 ## Recovery
 
@@ -57,11 +58,11 @@ container-internal health.
 | Build error in resource | Fix code; re-run `aspire start` |
 | File-lock error during edit | Hand off to `aspire-orchestration` → `aspire stop` → retry edit |
 | Port conflict on start | `aspire stop` (clears prior instance) → `aspire start` |
-| Resource missing from `aspire ps` | Re-run with `--include-hidden`; if still missing, AppHost edit is wrong |
-| `aspire wait` rejects name | Pull `displayName` from `aspire ps --format Json` |
+| Resource missing from `aspire describe` | Re-run with `--include-hidden`; if still missing, AppHost edit is wrong |
+| `aspire wait` rejects name | Pull `displayName` from `aspire describe --format Json` |
 | Mixed JSON output from `aspire start` | Strip non-JSON lines before parsing |
 | Container-backed resource fails | Confirm Docker / Podman is running; re-run `aspire doctor` |
-| TS AppHost change had no effect | You probably edited `.aspire/modules/`. Edit `apphost.ts` only |
+| TS AppHost change had no effect | You probably edited `.aspire/modules/`. Edit `apphost.mts` (or `apphost.ts`) only |
 
 ## Hand-off Criteria
 

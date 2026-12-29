@@ -119,7 +119,7 @@ services:
 
 ```csharp
 // Aspire
-var api = builder.AddProject<Projects.Api>("api")
+var api = builder.AddDotnetProject("api", "../Api/Api.csproj")
     .WithReference(mssql)
     .WithReference(redis)
     .WaitFor(mssql)
@@ -149,7 +149,7 @@ var worker = builder.AddDockerfile("worker", "../worker")
     .WithHttpEndpoint(targetPort: 8080);
 ```
 
-However, **prefer native Aspire project hosting over Dockerfiles when possible**. If the build context contains a `.csproj`, use `AddProject<T>()`. If it's a Node.js app, use `AddNodeApp()` or `AddViteApp()`. Dockerfiles are a last resort for Aspire modeling — they lose service discovery, health checks, and hot reload.
+However, **prefer native Aspire project hosting over Dockerfiles when possible**. If the build context contains a `.csproj`, use `AddDotnetProject()`. If it's a Node.js app, use `AddNodeApp()` or `AddViteApp()`. Dockerfiles are a last resort for Aspire modeling — they lose service discovery, health checks, and hot reload.
 
 ## Init and setup scripts
 

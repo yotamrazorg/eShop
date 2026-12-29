@@ -98,12 +98,12 @@ Keep these points in mind:
 
 ## Scenario: The AppHost Is TypeScript And Generated APIs Matter
 
-If the AppHost is `apphost.ts`, the `.aspire/modules/` directory contains generated TypeScript modules that expose Aspire APIs.
+If the AppHost is `apphost.mts`, the `.aspire/modules/` directory contains generated TypeScript modules that expose Aspire APIs. Older `apphost.ts` projects may use `.modules/` instead.
 
 - Do not edit `.aspire/modules/` directly.
 - Use `aspire add <package>` to regenerate the available APIs when adding integrations.
 - Use `aspire restore` if `.aspire/modules/` disappeared after a pull, clean, or branch switch.
-- Inspect `.aspire/modules/aspire.ts` after regeneration or restore to see the newly available APIs.
+- Inspect `.aspire/modules/aspire.mts` (older: `aspire.ts`) after regeneration or restore to see the newly available APIs.
 
 ## Scenario: I Need Secrets, Deployment, Or A Playwright Handoff
 
