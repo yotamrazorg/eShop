@@ -53,7 +53,7 @@
     <!-- Version together with runtime -->
     <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.16" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.16" />
-    <!-- Skipped for the projects on Microsoft.Extensions.AI 11 (from CommunityToolkit.Aspire.OllamaSharp 17.0.0), which needs the 11.x abstractions. A project that references WebApp or Catalog.API belongs in the UsesExtensionsAI11 list below. -->
+    <!-- Skipped for the projects on Microsoft.Extensions.AI 11 (from CommunityToolkit.Aspire.OllamaSharp 17.0.0), which needs the 11.x abstractions. A project that references WebApp or Catalog.API belongs in the UsesExtensionsAI11 list above. -->
     <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" Condition="'$(UsesExtensionsAI11)' != 'true'" />
     <!-- dotnet/extensions packages -->
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />
