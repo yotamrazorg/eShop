@@ -88,3 +88,30 @@ The `ClientApp.UnitTests` sources have changed (assertions flagged by the newer 
 | `Aspire.Hosting`, `Aspire.Hosting.AppHost` 13.6.x | High, GHSA-f7vh-h5g3-7jrh, fixed in 13.6.5. The advisory concerns the Aspire Dashboard login on macOS | `Aspire.*` packages are upgraded together in the Aspire step |
 | `Duende.IdentityServer` 7.3.2 | Deprecated: critical bugs | Upgraded in the IdentityServer step |
 | `Microsoft.Testing.Platform` 2.0.2, in the four functional test projects | Deprecated: legacy | Comes from `xunit.v3.mtp-v2` 3.2.2, the latest 3.x release; xUnit stays on 3.x |
+
+## After the Aspire and IdentityServer upgrade
+
+Recorded on 2026-12-29 on Linux with .NET SDK 10.0.405, after the move to Aspire 17.0.2 and Duende IdentityServer 7.4.15. Docker was not available.
+
+| Check | Result |
+| --- | --- |
+| Restore (`eShop.Web.slnf`) | Passed |
+| Build (`eShop.Web.slnf`) | Passed: 0 errors, 0 warnings |
+| Format check (`dotnet format --verify-no-changes`) | Passed |
+| Unit tests | 73 passed, 0 failed, 0 skipped, with the same count per project as above |
+| `aspire publish` | Passed: the same set of Azure Container Apps files as with 13.6. The differences are the `rabbitmq:4.4` and `redis:8.10` image tags and a new `AZURE_CONTAINER_APPS_ENVIRONMENT_LOCATION` output |
+| Vulnerable packages | None reported |
+
+The only deprecation reported is `Microsoft.Testing.Platform` 2.0.2 and its companion packages (legacy), in the four functional test projects, for the reason given above.
+
+Not run, so nothing is known about whether they pass after this upgrade:
+
+| Check | Reason |
+| --- | --- |
+| `Basket`, `Catalog`, `Ordering` and `Webhooks` functional tests | Need Docker |
+| `aspire start` and Playwright against the AppHost | Need Docker |
+| Sign-in and sign-out in the web app and the webhooks client, token acceptance by the APIs, webhook delivery, dashboard traces and health | Need the running application |
+| Start against PostgreSQL and RabbitMQ containers created before the upgrade | Need Docker |
+| Catalog semantic search and web app chat against Azure AI Foundry | No Foundry deployment was available |
+| CI pipelines | Run only once the changes are pushed |
+| MAUI build and `ClientApp.UnitTests` | Need Windows or macOS |
