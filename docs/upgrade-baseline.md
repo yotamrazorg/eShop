@@ -102,6 +102,10 @@ The "before" column is .NET MAUI 9.0.30, at commit `8737b78`, built the same way
 | Deprecated packages | `IdentityModel` 7.0.0, `IdentityModel.OidcClient` 6.0.0 | None |
 | Vulnerable packages | None | None |
 
+`eShop.Web.slnf` still builds: 0 errors, 16 warnings, all `NU1903` for the Aspire advisory, as after the .NET servicing update.
+
+Minimum OS versions are unchanged, and no new package asks for a higher one: iOS and Mac Catalyst 15.0, Windows 10.0.17763, Android 21 for `ClientApp` and 24 for `HybridApp`.
+
 ### Not verified
 
 | Check | Reason | Check before merge |
