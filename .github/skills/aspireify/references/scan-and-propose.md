@@ -13,15 +13,15 @@ Heuristics for the **scan** and **propose** phases of `aspireify`.
 | Connection strings | `grep -rIE '(Postgres\|Redis\|Mongo\|RabbitMQ\|Cosmos\|ServiceBus\|AMQP)' --include='*.json' --include='.env*' --include='*.config'` |
 | Hardcoded URLs | `grep -rIE 'http://localhost:[0-9]+' --include='*.ts' --include='*.tsx' --include='*.js' --include='*.cs'` |
 | Existing integration packages | `dotnet list package` per `.csproj`; `jq .dependencies package.json` per Node project |
-| Existing endpoints | `launchSettings.json`, `next.config.js`, `vite.config.ts`, `apphost.ts` modules |
-| Existing AppHost references | `apphost.cs` / `Program.cs` / `apphost.ts` — what's already wired? |
+| Existing endpoints | `launchSettings.json`, `next.config.js`, `vite.config.ts`, `apphost.mts` / `apphost.ts` modules |
+| Existing AppHost references | `apphost.cs` / `AppHost.cs` / `Program.cs` / `apphost.mts` / `apphost.ts` — what's already wired? |
 
 ## Heuristics
 
 | Signal | Suggest |
 |--------|---------|
-| `.csproj` references `Microsoft.AspNetCore.App` | API project → `AddProject` + `WithExternalHttpEndpoints()` if user-facing |
-| `.csproj` references `Microsoft.NET.Sdk.Worker` | Background worker → `AddProject`, no external endpoints |
+| `.csproj` references `Microsoft.AspNetCore.App` | API project → `AddDotnetProject` + `WithExternalHttpEndpoints()` if user-facing |
+| `.csproj` references `Microsoft.NET.Sdk.Worker` | Background worker → `AddDotnetProject`, no external endpoints |
 | `package.json` has `"next"` dependency | `AddNextJsApp` — confirm `next.config.js` has `output: 'standalone'` |
 | `package.json` has `"vite"` + SPA bundle | `AddViteApp` + `PublishAsStaticWebsite(apiPath, apiTarget)` |
 | `package.json` has `"vite"` + `.output/server/index.mjs` (TanStack/SvelteKit) | `AddViteApp` (dev) + `PublishAsNodeServer` (publish) |
@@ -78,7 +78,7 @@ Bun, Yarn, and pnpm are first-class in TS AppHosts (npm remains the default).
 | Pattern | API |
 |---------|-----|
 | Azure AI Foundry Prompt Agent | `AddPromptAgent(...)` (replaces non-functional `AddAndPublishPromptAgent`) |
-| Predefined Foundry models in TS | `[AspireValue]` + catalogs like `FoundryModels.OpenAI.Gpt41Mini` |
+| Foundry model deployment in TS | `addFoundry('foundry')`, then `addDeployment(name, { name, version, format })` |
 
 ### Compute environments (binding)
 

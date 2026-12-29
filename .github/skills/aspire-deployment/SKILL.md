@@ -217,6 +217,7 @@ Prefer surfacing prompt-driving values up front (target subscription/region/reso
 ## Project-Local Skill Override
 
 If `.agents/skills/aspire-deployment/SKILL.md` exists (dropped by `aspire agent init`),
-prefer it over this plugin skill — it is the authoritative project-local version with
-content version-aligned to the consumer's Aspire CLI. This plugin skill is the always-on
-safety net for repos that have not yet run `aspire agent init`.
+prefer it over this plugin skill — it is the project-local version and may carry local edits.
+Aspire 17 no longer copies skills into the repository (`aspire agent init` enables a plugin
+instead), so such a copy may be stale. This plugin skill is the safety net for repos without
+a project-local copy.

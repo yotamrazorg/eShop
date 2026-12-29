@@ -5,7 +5,7 @@ description: >-
   port conflicts, and orphaned processes. WHEN: "start my Aspire app", "aspire start",
   "aspire stop", "aspire wait", "restart the API service", "file lock error",
   "MSB3491", "CS2012", "port already in use", "upgrade Aspire CLI", "aspire update --self",
-  "proxies missing in aspire ps", "--include-hidden", "aspire integration list",
+  "proxies missing in aspire describe", "--include-hidden", "aspire integration list",
   "aspire integration search", "default watch", "hot reload". INVOKES: aspire CLI
   (start, stop, wait, ps, resource, integration, add, init, doctor, update, restore).
   FOR SINGLE OPERATIONS: Run the aspire CLI command directly.
@@ -37,9 +37,9 @@ Activate when ANY signal is present:
 
 | Signal | How to Detect | Confidence |
 |--------|---------------|------------|
-| C# AppHost | `.csproj` containing `Aspire.AppHost.Sdk` | ✅ Definitive |
-| File-based C# AppHost | `apphost.cs` or `.cs` file with `#:sdk Aspire.AppHost.Sdk` | ✅ Definitive |
-| TypeScript AppHost | `apphost.ts` file in project | ✅ Definitive |
+| C# AppHost | Non-test `.csproj` referencing the `Aspire.Hosting.AppHost` package, or (older) using `Aspire.AppHost.Sdk` | ✅ Definitive |
+| File-based C# AppHost | `apphost.cs` or `.cs` file with `#:package Aspire.Hosting.AppHost` or (older) `#:sdk Aspire.AppHost.Sdk` | ✅ Definitive |
+| TypeScript AppHost | `apphost.mts` (older: `apphost.ts`) file in project | ✅ Definitive |
 | Aspire config | `aspire.config.json` in project root | High |
 | Aspire settings | `.aspire/` directory present | High |
 | Generated TS modules | `.aspire/modules/` directory present | High |
@@ -55,7 +55,7 @@ See [detection.md](references/detection.md) for detailed fingerprinting.
 | Wait for resource ready | `aspire wait <resource>` | `curl` / HTTP polling loops |
 | Code changed in a resource | Prefer resource commands, runtime watch/HMR, dashboard actions, or IDE-managed debugging | `dotnet build` against locked files |
 | Task complete | `aspire stop` | Leave processes running |
-| Check resource status | `aspire describe` / `aspire ps` | Manual process inspection |
+| Check resource status | `aspire describe` (`aspire ps` lists running AppHosts) | Manual process inspection |
 | Working in git worktree | `aspire start --isolated` | `aspire start` without isolation |
 | Running from AI agent | Add `--non-interactive` to all commands | Assuming interactive terminal |
 | Editing unfamiliar API | `aspire docs search <topic>` then `aspire docs api search <query>` for API reference | Guessing API shape |
@@ -82,15 +82,15 @@ See [safety-guardrails.md](references/safety-guardrails.md) for detailed rules a
 | Start app (human) | `aspire run` (foreground, dashboard) |
 | Stop app | `aspire stop` |
 | Wait for resource | `aspire wait <resource>` |
-| Check status | `aspire ps` or `aspire describe` |
-| Show hidden resources (proxies, helpers, migrations) | `aspire ps --include-hidden` / `aspire describe --include-hidden` |
+| Check status | `aspire ps` (running AppHosts) or `aspire describe` (resources) |
+| Show hidden resources (proxies, helpers, migrations) | `aspire describe --include-hidden` |
 | Resource operation | `aspire resource <resource-name> <command>` such as `stop`, `start`, or `rebuild` when exposed |
 | Create new project | `aspire new aspire-starter` |
 | Add Aspire to existing | `aspire init` (then hand off to `aspireify` skill for wiring) |
 | Add integration | `aspire add <package>` |
 | Discover integrations | `aspire integration list --format Json` / `aspire integration search <query> --format Json` |
-| Upgrade the CLI itself | `aspire update --self` |
-| Update project package refs | `aspire update` (modifies project files — get user approval) |
+| Upgrade the CLI itself | `aspire update --self` (.NET tool and npm installs: prints the command to run) |
+| Update project package refs | `aspire update` (modifies project files — get user approval; with `--non-interactive` also pass `--yes`) |
 | Restore generated files | `aspire restore` |
 | Environment maintenance | `aspire cache clear`, `aspire certs trust`, `aspire certs clean` |
 | Diagnose environment | `aspire doctor` |
@@ -105,11 +105,11 @@ See [safety-guardrails.md](references/safety-guardrails.md) for detailed rules a
 |---------|-------|--------|
 | **File lock errors during build (`MSB3491`, `CS2012`)** | **Aspire is running and holds locks on `bin/`, `obj/`, and assemblies.** | **Run `aspire stop` first**, then rebuild or `aspire start`. Do NOT conclude the project has a permanent build failure. |
 | "Port already in use" | Previous instance running | `aspire stop`, then `aspire start` |
-| Resource not found | App not started or name wrong | `aspire ps` to check |
+| Resource not found | App not started or name wrong | `aspire describe` to check |
 | Build errors in resource | Code error, not Aspire issue | Fix code, then use resource commands/watch/HMR/debug workflow or rerun `aspire start` if AppHost code changed |
 | Environment issues | Missing SDK or tools | `aspire doctor` to diagnose |
 | JSON parse failure from `aspire start` | Mixed human/JSON output ([#15843](https://github.com/microsoft/aspire/issues/15843)) | Strip non-JSON lines before parsing |
-| `aspire wait` rejects name | Use `displayName` not `name` ([#15842](https://github.com/microsoft/aspire/issues/15842)) | Use `displayName` from `aspire ps --format Json` |
+| `aspire wait` rejects name | Use `displayName` not `name` ([#15842](https://github.com/microsoft/aspire/issues/15842)) | Use `displayName` from `aspire describe --format Json` |
 | `aspire ps` hangs | AppHost on breakpoint ([#15576](https://github.com/microsoft/aspire/issues/15576)) | Use timeout, check AppHost process |
 | `aspire agent init` fails | Non-interactive terminal ([#16264](https://github.com/microsoft/aspire/issues/16264)) | Run from standard terminal |
 | Docker daemon unavailable | Container-backed resources fail to start | Start Docker Desktop, then `aspire start` |
@@ -162,11 +162,11 @@ The same rule applies to any "file in use", "cannot access the file", or
 | `ASPIRE_ENABLE_CONTAINER_TUNNEL` | `true` | Container tunnel provides uniform host connectivity across Docker Desktop, Docker Engine, and Podman. Set to `false` to opt out. |
 | `ASPIRE_ENVIRONMENT` | unset | Selects the environment-specific config profile — controls which `appsettings.{environment}.json` is loaded and which environment is reported in dashboard telemetry. |
 | `ASPIRE_DCP_USE_DEVELOPER_CERTIFICATE` | `true` | The Aspire trusted developer certificate is used by DCP on Windows. Set to `false` to opt out. |
-| `features.defaultWatchEnabled` | false unless configured | Enables Aspire default watch for supported C# and TypeScript AppHosts. Do not treat this as per-resource rebuild, restart, or hot reload for resource source changes. |
+| `features.defaultWatchEnabled` | false unless configured | Enables Aspire default watch for supported C# and TypeScript AppHosts. Do not treat this as per-resource rebuild, restart, or hot reload for resource source changes. Watch is not yet implemented for resources added with `AddDotnetProject`; use their `rebuild` command. |
 
 ## TypeScript AppHost Note
 
-Detection covers TS AppHosts (`apphost.ts`), but **all TS AppHost authoring is delegated to `aspireify`**.
+Detection covers TS AppHosts (`apphost.mts`, or `apphost.ts` in older projects), but **all TS AppHost authoring is delegated to `aspireify`**.
 Current rules to apply when handing off:
 
 | Rule | Why |
@@ -186,12 +186,16 @@ on lifecycle (start/stop/wait/restart) and never edits AppHost code itself.
 
 ## Project-Local Skill Precedence
 
-If `.agents/skills/aspire/SKILL.md` exists (from `aspire agent init`), defer to it for:
+Before Aspire 17, `aspire agent init` and `aspire init` copied skills into the repository. Aspire 17
+instead enables the `aspire` plugin (from `microsoft/aspire-skills`) in the agent's settings, so a
+copied skill may describe an older Aspire. Tell the user if it does.
+
+If `.agents/skills/aspire/SKILL.md` exists (such a copy), defer to it for:
 C# AppHost editing, TS AppHost editing, Playwright handoff, investigation workflows.
 Safety guardrails from this plugin ALWAYS apply.
 
-If `.agents/skills/aspireify/SKILL.md` exists project-locally (installed by `aspire init` in
-current Aspire), **warn the user** that a project-local aspireify skill is present and **defer to it**
+If `.agents/skills/aspireify/SKILL.md` exists project-locally (copied by `aspire init` before
+Aspire 17), **warn the user** that a project-local aspireify skill is present and **defer to it**
 for AppHost wiring instead of the in-plugin sibling. Same precedence rule as the project-local
 `aspire` skill above: project-local wins, plugin guardrails still apply.
 

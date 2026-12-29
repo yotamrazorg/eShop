@@ -7,7 +7,7 @@ description: >-
   then self-deactivates.
   USE FOR: wire AppHost, scaffold resource graph, add Postgres/Redis/Rabbit/Mongo to
   Aspire, connect frontend to API, after `aspire init` what next, AddNextJsApp, AddViteApp,
-  WithBrowserLogs, file-based apphost.cs, apphost.ts, unified withEnvironment,
+  WithBrowserLogs, file-based apphost.cs, apphost.mts, apphost.ts, unified withEnvironment,
   refuse .aspire/modules edit, migrate .env files, migrate user secrets.
   DO NOT USE FOR: skeleton drop (use aspire-init), start/stop/wait/restart (use
   aspire-orchestration), publish/deploy/destroy (use aspire-deployment), logs/traces
@@ -26,14 +26,14 @@ metadata:
 > **One-time wiring skill.** `aspire init` drops a skeleton; `aspireify` turns
 > that skeleton into a working AppHost by scanning the repo, proposing a resource
 > graph, editing the AppHost, wiring `Aspire.ServiceDefaults`, and validating end
-> to end. Self-deactivates after a clean `aspire start`. Aligned with Aspire 13.4
-> guidance from the current Aspire development branch.
+> to end. Self-deactivates after a clean `aspire start`. AppHost detection and
+> authoring guidance is updated for Aspire 17.
 
 ## 🚫 Hard Refusal: Never Edit `.aspire/modules/`
 
 > ⛔ **REFUSE** any request to edit, modify, change, open-for-edit, or "tweak" files
 > inside `.aspire/modules/` of a TypeScript AppHost. This directory is **generated** by Aspire
-> from `apphost.ts` and the integration packages — every file in it gets **clobbered
+> from `apphost.mts` and the integration packages — every file in it gets **clobbered
 > on the next build, `aspire add`, or `aspire start`**.
 >
 > If a user asks to edit something in `.aspire/modules/` (e.g., `.aspire/modules/postgres.module.ts`),
@@ -41,22 +41,25 @@ metadata:
 >
 > 1. **Refuse the edit** with a clear "I won't edit `.aspire/modules/`" statement.
 > 2. **Explain** that `.aspire/modules/` is generated and any changes are clobbered.
-> 3. **Redirect** the requested change to `apphost.ts` — the **only** file the user
+> 3. **Redirect** the requested change to `apphost.mts` — the **only** file the user
 >    should hand-edit in a TS AppHost.
 > 4. If the user wants a new integration, suggest `aspire add <package>`; if they want
->    to change configuration, show the equivalent edit in `apphost.ts`.
+>    to change configuration, show the equivalent edit in `apphost.mts`.
+>
+> Older TypeScript AppHosts use `apphost.ts` and generate into `.modules/`. The
+> same rule applies to them: edit `apphost.ts`, never the generated modules.
 
 | ❌ Wrong | ✅ Right |
 |----------|---------|
-| Open `.aspire/modules/postgres.module.ts` and tweak the connection options | Edit `apphost.ts` and change `addPostgres('pg', { ... })` options there |
-| Modify a generated `.aspire/modules/*.ts` file directly | Re-run `aspire add <package>` after updating `apphost.ts` |
-| Comment out a line in `.aspire/modules/` to disable a resource | Remove or guard the resource declaration in `apphost.ts` |
+| Open `.aspire/modules/aspire.mts` and tweak the connection options | Edit `apphost.mts` and change `addPostgres('pg', { ... })` options there |
+| Modify a generated `.aspire/modules/*.mts` file directly | Re-run `aspire add <package>` after updating `apphost.mts` |
+| Comment out a line in `.aspire/modules/` to disable a resource | Remove or guard the resource declaration in `apphost.mts` |
 
 This rule applies even if the user insists, even for "one-line" changes, even for
 "just to test something." The TS AppHost regenerates `.aspire/modules/` deterministically;
 edits are unrecoverable noise.
 
-## Guiding Principles From Aspire 13.4
+## Guiding Principles
 
 ### Minimize changes to the user's code
 
@@ -105,9 +108,10 @@ plain Redis.
 
 ## Project-Local Override
 
-If `.agents/skills/aspireify/SKILL.md` exists (installed by `aspire init` or
-`aspire agent init --skills aspireify`), **warn the user** that a project-local
-copy is present and **defer to it**. The plugin version is the fallback.
+If `.agents/skills/aspireify/SKILL.md` exists (copied in by `aspire init` or
+`aspire agent init` before Aspire 17), **warn the user** that a project-local
+copy is present and **defer to it**. The plugin version is the fallback. Aspire 17
+no longer copies skills into the repository, so such a copy may be stale.
 
 ```
 ⚠️ Project-local .agents/skills/aspireify/SKILL.md detected — deferring to it.
@@ -130,8 +134,8 @@ declared beyond the stub):
 | Signal | How to Detect | Confidence |
 |--------|---------------|------------|
 | Skeleton just dropped | `aspire init` just ran in this session | ✅ Definitive |
-| Empty AppHost stub | `apphost.cs` / `Program.cs` / `apphost.ts` only contains `Build().Run()` | ✅ Definitive |
-| `aspire.config.json` without resources | Config present, AppHost has no `AddProject`/`addProject` | High |
+| Empty AppHost stub | `apphost.cs` / `AppHost.cs` / `Program.cs` / `apphost.mts` / `apphost.ts` only contains `Build().Run()` | ✅ Definitive |
+| `aspire.config.json` without resources | Config present, AppHost has no `AddDotnetProject`/`addDotnetProject` (or legacy `AddProject`/`addProject`) or other resources | High |
 | User asks to "wire" / "scaffold resource graph" | Verb match: wire, scaffold, integrate, hook up, add Postgres/Redis/etc. | High |
 | User asks "what next after aspire init" | Direct handoff request | ✅ Definitive |
 | Existing repo with services + new AppHost | Repo has `.csproj`/`package.json` projects but AppHost references none | High |
@@ -143,9 +147,9 @@ the app → `aspire-orchestration`. If the user wants to **deploy** → `aspire-
 
 | AppHost Style | Detection | Edit Target |
 |---------------|-----------|-------------|
-| **C# SDK-style** | `.csproj` containing `<Sdk Name="Aspire.AppHost.Sdk" />` | `Program.cs` (top-level statements) |
-| **File-based C#** | `apphost.cs` with `#:sdk Aspire.AppHost.Sdk` and `#:package` directives | `apphost.cs` itself |
-| **TypeScript** | `apphost.ts` with generated `.aspire/modules/` | `apphost.ts` only — **never edit `.aspire/modules/`** |
+| **C# project** | `.csproj` referencing the `Aspire.Hosting.AppHost` package (older: `Aspire.AppHost.Sdk`) | `AppHost.cs` / `Program.cs` (top-level statements) |
+| **File-based C#** | `apphost.cs` with `#:package Aspire.Hosting.AppHost` (older: `#:sdk Aspire.AppHost.Sdk`) | `apphost.cs` itself |
+| **TypeScript** | `apphost.mts` with generated `.aspire/modules/` (older: `apphost.ts` with `.modules/`) | `apphost.mts` / `apphost.ts` only — **never edit generated modules** |
 
 See [references/csharp-authoring.md](references/csharp-authoring.md) and
 [references/typescript-authoring.md](references/typescript-authoring.md).
@@ -243,7 +247,7 @@ catalog.
 | Use `PublishAsStaticWebsite` / `PublishAsNodeServer` / `PublishAsPackageScript` for JS publish | Replaces hand-rolled Dockerfiles; SPA → static, SSR Node → NodeServer, package-script SSR → PackageScript |
 | Add `WithBrowserLogs()` to frontend resources for browser console + screenshots in dashboard | `Aspire.Hosting.Browsers` surfaces browser telemetry in the dashboard |
 | Bind every resource to a compute environment with `WithComputeEnvironment(env)` when multiple environments exist | Multi-environment deploys require explicit binding |
-| **Never edit `.aspire/modules/`** in TS AppHosts | Generated; edits get clobbered. Edit only `apphost.ts` |
+| **Never edit `.aspire/modules/`** in TS AppHosts | Generated; edits get clobbered. Edit only `apphost.mts` (older: `apphost.ts`) |
 | Use `WithEndpoint("name", e => ...)` to update endpoints | Endpoint callbacks update existing endpoints rather than throwing on duplicates |
 | Mark admin endpoints with `ExcludeReferenceEndpoint = true` | Prevents consumers from receiving admin URLs via `WithReference()` |
 | Look up unfamiliar API: `aspire docs api search <query> --language csharp\|typescript` | Don't guess overloads or builder chains |
@@ -253,13 +257,16 @@ catalog.
 | Concept | C# | TypeScript |
 |---------|----|------------|
 | Builder | `var builder = DistributedApplication.CreateBuilder(args);` | `const builder = await createBuilder();` |
-| Add project | `builder.AddProject<Projects.Api>("api")` (SDK) or `AddProject("api", "../Api/Api.csproj")` | `await builder.addProject('api', '../Api/Api.csproj')` |
+| Add project | `builder.AddDotnetProject("api", "../Api/Api.csproj")` | `await builder.addDotnetProject('api', '../Api/Api.csproj')` |
 | Wire env var (any value type) | `.WithEnvironment("KEY", value)` | `.withEnvironment('KEY', value)` ← unified API |
 | Wait for dependency | `.WaitFor(db)` | `.waitFor(db)` |
 | Pass connection | `.WithReference(db)` | `.withReference(db)` |
 | External HTTP | `.WithExternalHttpEndpoints()` | `.withExternalHttpEndpoints()` |
 | Endpoint expression | `api.GetEndpoint("http")` | `api.getEndpoint('http').url` / `.host` / `.port` |
 | Build + run | `builder.Build().Run();` | `await builder.build().run();` |
+
+`AddDotnetProject` comes from the `Aspire.Hosting.Dotnet` package (`aspire add Aspire.Hosting.Dotnet`).
+Aspire 17 marks `AddProject` and `AddCSharpApp` obsolete.
 
 ## ServiceDefaults Wiring
 
@@ -272,7 +279,7 @@ reference (or NuGet for non-monorepo). See
 
 ```csharp
 // Public-facing API. Mark "admin" endpoint as not-for-consumers.
-var api = builder.AddProject<Projects.Api>("api")
+var api = builder.AddDotnetProject("api", "../Api/Api.csproj")
     .WithExternalHttpEndpoints()
     .WithEndpoint("admin", e => e.ExcludeReferenceEndpoint = true);
 
@@ -288,10 +295,10 @@ builder.AddNextJsApp("web", "./web")
 | Symptom | Action |
 |---------|--------|
 | `aspire start` fails with build error | Fix code, re-run `aspire start` |
-| `aspire wait` rejects resource name | Use `displayName` from `aspire ps --format Json` ([#15842](https://github.com/microsoft/aspire/issues/15842)) |
+| `aspire wait` rejects resource name | Use `displayName` from `aspire describe --format Json` ([#15842](https://github.com/microsoft/aspire/issues/15842)) |
 | File-lock errors during edit | Hand off to `aspire-orchestration` → `aspire stop` → retry |
-| Resource missing from `aspire ps` | May be hidden — re-run with `--include-hidden` |
-| TS AppHost change ignored | Confirm you edited `apphost.ts`, not `.aspire/modules/` |
+| Resource missing from `aspire describe` | May be hidden — re-run with `aspire describe --include-hidden` |
+| TS AppHost change ignored | Confirm you edited `apphost.mts` (or `apphost.ts`), not the generated modules |
 | Mixed JSON output from `aspire start` | Strip non-JSON lines before parsing ([#15843](https://github.com/microsoft/aspire/issues/15843)) |
 
 Full flow in [references/validation.md](references/validation.md).

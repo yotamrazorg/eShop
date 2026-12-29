@@ -38,12 +38,13 @@ aspire init --language typescript
 ## After `aspire init` — Hand Off to `aspireify`
 
 `aspire init` drops a minimal AppHost skeleton + AppHost configuration into the
-repo and installs the **`aspireify`** agent skill alongside it. `aspire init` itself does not
-wire resources, projects, or integrations. Hand off the wiring step to:
+repo and can then enable the `aspire` plugin, which includes the **`aspireify`** skill, in your
+agent's settings. `aspire init` itself does not wire resources, projects, or integrations. Hand
+off the wiring step to:
 
 1. The in-plugin sibling skill: [`../../aspireify/SKILL.md`](../../aspireify/SKILL.md), or
-2. The project-local `.agents/skills/aspireify/SKILL.md` if `aspire init` installed it
-   (project-local wins — defer to it and warn the user).
+2. The project-local `.agents/skills/aspireify/SKILL.md` if an `aspire init` older than Aspire 17
+   copied it there (project-local wins — defer to it and warn the user).
 
 The aspireify workflow:
 
@@ -51,7 +52,7 @@ The aspireify workflow:
 2. **Present findings** — confirm with user which services to include
 3. **Wire the AppHost** — add resources using 3-tier API preference:
    - Tier 1: First-party `Aspire.Hosting.*` (e.g., `AddPostgres`, `AddRedis`, `AddViteApp`, `AddNextJsApp`)
-   - Tier 2: Community Toolkit `CommunityToolkit.Aspire.Hosting.*` (e.g., `AddGolangApp`)
+   - Tier 2: Community Toolkit `CommunityToolkit.Aspire.Hosting.*` (e.g., `AddGoFeatureFlag`)
    - Tier 3: Raw fallbacks (`AddExecutable`, `AddDockerfile`, `AddContainer`)
 4. **Configure dependencies** — ServiceDefaults for .NET, OTel for non-.NET
 5. **Validate** — `aspire start` until all resources are healthy
@@ -76,8 +77,8 @@ Read `aspire.config.json` at repo root for init context:
 | `appHost.path` | Path to AppHost file/dir | Where to edit |
 
 C# has two sub-modes:
-- **Single-file**: `appHost.path` → `apphost.cs` (uses `#:sdk` directive)
-- **Full project**: `appHost.path` → directory with `.csproj` + `Program.cs`
+- **Single-file**: `appHost.path` → `apphost.cs` (uses `#:package` directives; older AppHosts use `#:sdk`)
+- **Full project**: `appHost.path` → the AppHost `.csproj` (or its directory), with `AppHost.cs` or `Program.cs`
 
 ## Find The Right AppHost Or Refresh AppHost-Wide Support
 
@@ -86,7 +87,7 @@ aspire ps
 aspire integration list --format Json
 aspire integration search <query> --format Json
 aspire add <package>
-aspire update --self        # upgrades the Aspire CLI itself (NativeAOT global tool or curl install)
+aspire update --self        # upgrades the Aspire CLI itself (.NET tool / npm installs: prints the command to run)
 aspire update               # updates project package references / aspire.config.json
 aspire restore
 ```
@@ -94,8 +95,8 @@ aspire restore
 - Use `aspire ps` first to discover which AppHost is already running.
 - Use `aspire integration list --format Json` and `aspire integration search <query> --format Json` for read-only integration discovery.
 - Use `aspire add <package>` to add integrations and regenerate AppHost APIs when you are ready to mutate the AppHost.
-- Use **`aspire update --self`** to upgrade the Aspire CLI itself — the safe, no-side-effect upgrade path agents can run unattended.
-- Use **`aspire update` (no `--self`)** to refresh AppHost package references and bump pinned versions in `aspire.config.json`. This **modifies project files** — get user approval before running unattended (CI / agent flows).
+- Use **`aspire update --self`** to upgrade the Aspire CLI itself without touching project files. Binary installs download the new CLI; .NET tool and npm installs print the package-manager command to run.
+- Use **`aspire update` (no `--self`)** to refresh AppHost package references and bump pinned versions in `aspire.config.json`. This **modifies project files** — get user approval before running unattended (CI / agent flows). With `--non-interactive`, `--yes` is also required.
 - Use `aspire restore` after pulls, cleans, or missing generated files.
 - Use `--apphost <path>` when the workspace has multiple AppHosts. The CLI's global config validates configured AppHost paths to catch typos early.
 

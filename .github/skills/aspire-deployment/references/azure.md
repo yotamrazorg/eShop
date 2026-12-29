@@ -94,7 +94,7 @@ Azure__SubscriptionId="<subscription-id>" \
 Azure__Location="westus2" \
 Azure__ResourceGroup="my-app-rg" \
 Parameters__api_key="<secret-value>" \
-aspire deploy --apphost ./apphost.ts --environment Production --non-interactive
+aspire deploy --apphost ./apphost.mts --environment Production --non-interactive
 ```
 
 Do not print secret values. Subscription/resource group/location are not secrets, but still summarize them carefully.

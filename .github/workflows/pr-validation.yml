@@ -23,6 +23,12 @@ jobs:
       - uses: actions/checkout@v4
       - name: Setup .NET (global.json)
         uses: actions/setup-dotnet@v3
+      - name: Install Aspire CLI
+        # The AppHost build and `dotnet run` need the CLI in the same version as Aspire.Hosting.AppHost.
+        run: |
+          version="$(sed -n 's/.*Include="Aspire\.Hosting\.AppHost" Version="\([^"]*\)".*/\1/p' Directory.Packages.props)"
+          dotnet tool install --global Aspire.Cli --version "${version:?Aspire.Hosting.AppHost is not listed in Directory.Packages.props}"
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
       - name: Build 
         run: dotnet build eShop.Web.slnf
       - name: Test

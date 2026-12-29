@@ -74,17 +74,16 @@ When something is wrong, investigate before editing code:
 | `aspire otel traces --dashboard-url` | Query a standalone dashboard | `aspire otel traces --dashboard-url "http://localhost:18888/login?t=TOKEN"` |
 | `aspire describe` | Resource state, endpoints, health | `aspire describe --format Json` |
 | `aspire describe --include-hidden` | Include proxies, helper containers, migrations | `aspire describe --include-hidden --format Json` |
-| `aspire ps --format Json` | Resource list with state (filtered) | `aspire ps --format Json` |
-| `aspire ps --include-hidden --format Json` | Resource list with hidden resources | `aspire ps --include-hidden --format Json` |
+| `aspire ps --format Json` | Running AppHosts (not their resources) | `aspire ps --format Json` |
 | `aspire export` | Portable telemetry bundle | `aspire export` |
 | `aspire dashboard run` | Standalone dashboard (foreground/blocking) | `aspire dashboard run` |
 
 ### Hidden resources are filtered by default
 
-`aspire ps`, `aspire describe`, and other CLI commands filter out resources marked hidden in the AppHost (proxies, helper containers, migrations). The default output is correct for normal app inspection. Add `--include-hidden` when:
+`aspire describe` and other resource-level CLI commands filter out resources marked hidden in the AppHost (proxies, helper containers, migrations). The default output is correct for normal app inspection. Add `--include-hidden` when:
 
 - Debugging proxies, sidecar/helper containers, or migration jobs.
-- An expected resource is "missing" from `aspire ps` / `aspire describe`.
+- An expected resource is "missing" from `aspire describe`.
 - Triaging connectivity or wiring issues that may involve infrastructure resources.
 
 ### Tips for Agents
@@ -94,10 +93,10 @@ When something is wrong, investigate before editing code:
 aspire describe --format Json
 
 # ✅ When a resource you expect is missing, retry with --include-hidden
-aspire ps --include-hidden --format Json | jq '.[] | {name, displayName, state, hidden}'
+aspire describe --include-hidden --format Json | jq '.resources[] | {name, displayName, state, healthStatus}'
 
 # ✅ Get endpoints from describe, not guessing ports
-ENDPOINT=$(aspire describe apiservice --format Json | jq -r '.endpoints[0].url')
+ENDPOINT=$(aspire describe apiservice --format Json | jq -r '.resources[0].urls[0].url')
 
 # ✅ Use --apphost <path> when multiple AppHosts exist
 aspire describe --apphost ./src/MyApp.AppHost/
@@ -109,7 +108,7 @@ aspire describe --apphost ./src/MyApp.AppHost/
 |-------|---------|-----------|
 | TS AppHost DNS failure ([#15782](https://github.com/microsoft/aspire/issues/15782)) | `aspire otel` "No such host" for `*.dev.localhost` | Use `--dashboard-url localhost:PORT` |
 | `--isolated` mode telemetry ([#16107](https://github.com/microsoft/aspire/issues/16107)) | OTEL port not randomized in isolated mode | Avoid `--isolated` if telemetry is needed |
-| Resource missing from `aspire ps` / `aspire describe` | Hidden-by-default resources such as proxies, helpers, or migrations | Re-run with `--include-hidden` |
+| Resource missing from `aspire describe` | Hidden-by-default resources such as proxies, helpers, or migrations | Re-run with `--include-hidden` |
 
 > **Resolved in 13.3**: The standalone-dashboard workaround for [#16236](https://github.com/microsoft/aspire/issues/16236) is obsolete — use `aspire dashboard run` (see below).
 
@@ -187,7 +186,7 @@ The Aspire CLI talks to a *running AppHost* through a local backchannel socket a
 
 ## Project-Local Skill Routing
 
-If `.agents/skills/aspire/SKILL.md` exists (from `aspire agent init`), see its
+If `.agents/skills/aspire/SKILL.md` exists (copied there by `aspire agent init` before Aspire 17), see its
 `references/monitoring.md` for deeper telemetry workflow guidance.
 
 ## References

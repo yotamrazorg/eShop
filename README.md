@@ -17,7 +17,7 @@ Previous eShop versions:
 ### Prerequisites
 
 1. Install a [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) that satisfies [`global.json`](global.json).
-2. Install the [Aspire CLI](https://aspire.dev/get-started/install-cli/) and verify that it is available:
+2. Install the [Aspire CLI](https://aspire.dev/get-started/install-cli/) in the same version as the AppHost (the `Aspire.Hosting.AppHost` version in [`Directory.Packages.props`](Directory.Packages.props)), and verify it:
 
     ```console
     aspire --version
@@ -31,7 +31,7 @@ Previous eShop versions:
     cd eShop
     ```
 
-No separate Aspire workload or Visual Studio component is required; the AppHost SDK and hosting integrations are referenced by the projects in this repository.
+No separate Aspire workload or Visual Studio component is required; the AppHost and hosting integration packages are referenced by the projects in this repository.
 
 #### Optional IDE setup
 
@@ -68,6 +68,8 @@ aspire ps
 ```
 
 When you are finished, run `aspire stop`. See the [`aspire start` command](https://aspire.dev/reference/cli/commands/aspire-start/) for details.
+
+PostgreSQL and RabbitMQ run in persistent containers, which outlive the AppHost. If one of them no longer starts after an Aspire or image upgrade, remove it (`docker ps -a`, then `docker rm -f <name>`) and start eShop again. Neither has a data volume, so this discards its data; the services create and seed the databases again on startup.
 
 #### From Visual Studio
 

@@ -59,10 +59,10 @@ provides `/alive` (liveness) and `/health` (readiness).
 In the AppHost:
 
 ```csharp
-var api = builder.AddProject<Projects.Api>("api")
+var api = builder.AddDotnetProject("api", "../Api/Api.csproj")
     .WithHttpHealthCheck("/health");
 
-builder.AddProject<Projects.Worker>("worker")
+builder.AddDotnetProject("worker", "../Worker/Worker.csproj")
     .WithReference(api)
     .WaitFor(api);   // Blocks worker start until api /health is 200 OK
 ```

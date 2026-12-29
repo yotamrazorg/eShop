@@ -1,7 +1,7 @@
 ---
 name: aspire
 description: >-
-  **WORKFLOW SKILL** - Top-level router for Aspire 13.4 distributed apps. Detects the
+  **WORKFLOW SKILL** - Top-level router for Aspire distributed apps. Detects the
   AppHost, enforces safety guardrails, and routes to the right sub-skill.
   USE FOR: Aspire AppHost detected, aspire CLI, distributed app, cloud-native .NET,
   aspire start, aspire stop, aspire resource, aspire deploy, aspire destroy, aspire publish,
@@ -33,9 +33,9 @@ the bootstrap skills (`aspire-init` / `aspireify`) or to a runtime sub-skill:
 
 | Signal | How to Detect | Confidence | Scope |
 |--------|---------------|------------|-------|
-| C# AppHost | `.csproj` containing `Aspire.AppHost.Sdk` | ✅ Definitive | AppHost present → orchestration / deployment / monitoring |
-| File-based C# AppHost | `apphost.cs` with `#:sdk Aspire.AppHost.Sdk` | ✅ Definitive | AppHost present → orchestration / deployment / monitoring |
-| TypeScript AppHost | `apphost.ts` file in project | ✅ Definitive | AppHost present → orchestration / deployment / monitoring |
+| C# AppHost | Non-test `.csproj` referencing the `Aspire.Hosting.AppHost` package, or (older) using `Aspire.AppHost.Sdk` | ✅ Definitive | AppHost present → orchestration / deployment / monitoring |
+| File-based C# AppHost | `apphost.cs` with `#:package Aspire.Hosting.AppHost` or (older) `#:sdk Aspire.AppHost.Sdk` | ✅ Definitive | AppHost present → orchestration / deployment / monitoring |
+| TypeScript AppHost | `apphost.mts` (older: `apphost.ts`) file in project | ✅ Definitive | AppHost present → orchestration / deployment / monitoring |
 | Aspire config without AppHost | `aspire.config.json` present **and no AppHost** above | High | Bootstrap → `aspireify` (skeleton dropped, needs wiring) |
 | Aspire config with AppHost | `aspire.config.json` present **and** AppHost above | High | AppHost present → orchestration / deployment / monitoring |
 | Aspire settings | `.aspire/` directory present | High | AppHost present (usually) |
@@ -109,7 +109,7 @@ AppHost code — defers to `aspireify` for wiring.
 Multi-target deployment and tear-down: `aspire deploy`, `aspire publish`, `aspire destroy`,
 `aspire do <step>`. Targets: Azure Container Apps, App Service, AKS, Kubernetes (Helm),
 Docker Compose. Owns current deployment surfaces (Front Door, NSP, AKS hosting, Foundry
-`AddPromptAgent`, JS `PublishAs*`, `--pipeline-log-level`) and 13.4 API naming.
+`AddPromptAgent`, JS `PublishAs*`, `--pipeline-log-level`) and current API naming.
 
 ### aspire-monitoring
 Observability: `aspire logs`, `aspire otel`, `aspire describe`, `aspire export`,
@@ -119,8 +119,11 @@ Rebuild command, browser-logs telemetry).
 
 ## Project-Local Skill Override
 
-If any of the following exist project-locally (from `aspire agent init` or Aspire
-`aspire init`), **warn the user** and **defer to the project-local copy** — repo-specific
+Before Aspire 17, `aspire agent init` and `aspire init` copied skills into the repository;
+Aspire 17 enables the `aspire` plugin in the agent's settings instead, so a copy may describe an
+older Aspire.
+
+If any of the following exist project-locally (such copies), **warn the user** and **defer to the project-local copy** — repo-specific
 guidance there should not be overridden by the in-plugin sibling:
 
 | Project-local file | Precedence |

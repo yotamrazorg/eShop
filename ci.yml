@@ -41,5 +41,12 @@ extends:
               - task: UseDotNet@2
                 inputs:
                   useGlobalJson: true
+              - powershell: |
+                  $version = ([xml](Get-Content Directory.Packages.props)).SelectSingleNode("//PackageVersion[@Include='Aspire.Hosting.AppHost']").Version
+                  if (-not $version) { throw 'Aspire.Hosting.AppHost is not listed in Directory.Packages.props' }
+                  dotnet tool install --global Aspire.Cli --version $version
+                  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+                  Write-Host "##vso[task.prependpath]$env:USERPROFILE\.dotnet\tools"
+                displayName: Install Aspire CLI
               - script: dotnet build eShop.Web.slnf
                 displayName: Build Step
