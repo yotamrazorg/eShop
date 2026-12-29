@@ -104,14 +104,14 @@ Recorded on 2026-12-29 on Linux with .NET SDK 10.0.405, after the move to Aspire
 
 The only deprecation reported is `Microsoft.Testing.Platform` 2.0.2 and its companion packages (legacy), in the four functional test projects, for the reason given above.
 
-Not run, so nothing is known about whether they pass after this upgrade:
+Not run, so nothing is known about whether they pass after this upgrade. The Docker-dependent checks were left out of this step by decision.
 
-| Check | Reason |
-| --- | --- |
-| `Basket`, `Catalog`, `Ordering` and `Webhooks` functional tests | Need Docker |
-| `aspire start` and Playwright against the AppHost | Need Docker |
-| Sign-in and sign-out in the web app and the webhooks client, token acceptance by the APIs, webhook delivery, dashboard traces and health | Need the running application |
-| Start against PostgreSQL and RabbitMQ containers created before the upgrade | Need Docker |
-| Catalog semantic search and web app chat against Azure AI Foundry | No Foundry deployment was available |
-| CI pipelines | Run only once the changes are pushed |
-| MAUI build and `ClientApp.UnitTests` | Need Windows or macOS |
+| Check | Reason | Check before merge |
+| --- | --- | --- |
+| `Basket`, `Catalog`, `Ordering` and `Webhooks` functional tests | Need Docker | Expected to run from `.github/workflows/pr-validation.yml` on the pull request |
+| `aspire start` with every resource healthy, and Playwright against the AppHost | Need Docker | Manually, on a machine with Docker. `.github/workflows/playwright.yml` only runs for pull requests into `main` |
+| Sign-in and sign-out in the web app and the webhooks client, token acceptance by the APIs, webhook delivery, dashboard traces and health | Need the running application | Manually, on a machine with Docker |
+| Start against PostgreSQL and RabbitMQ containers created before the upgrade | Need Docker | Manually, on a machine with Docker |
+| Catalog semantic search and web app chat against Azure AI Foundry | No Foundry deployment was available | Manually, with a Foundry deployment |
+| CI pipeline changes (Aspire CLI installation) | Run only in CI | The workflow runs on the pull request |
+| MAUI build and `ClientApp.UnitTests` | Need Windows or macOS | `.github/workflows/pr-validation-maui.yml` |
