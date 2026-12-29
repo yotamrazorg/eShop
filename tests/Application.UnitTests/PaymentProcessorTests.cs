@@ -1,3 +1,4 @@
+﻿using System.Text.Json;
 using eShop.EventBus.Abstractions;
 using eShop.PaymentProcessor;
 using eShop.PaymentProcessor.IntegrationEvents.EventHandling;
@@ -37,5 +38,14 @@ public class PaymentProcessorTests
                 Arg.Is<OrderPaymentFailedIntegrationEvent>(e => e.OrderId == 42));
             await eventBus.DidNotReceive().PublishAsync(Arg.Any<OrderPaymentSucceededIntegrationEvent>());
         }
+    }
+
+    [TestMethod]
+    public void PaymentSucceededEventSerializesTheOrderIdUnderItsOwnName()
+    {
+        using var json = JsonSerializer.SerializeToDocument(new OrderPaymentSucceededIntegrationEvent(42));
+
+        Assert.AreEqual(42, json.RootElement.GetProperty("OrderId").GetInt32());
+        Assert.IsFalse(json.RootElement.TryGetProperty("OrderNumber", out _));
     }
 }

@@ -1,11 +1,11 @@
-using eShop.WebhookClient.Services;
+﻿using System.Net;
+using System.Net.Http.Json;
 using eShop.WebhookClient.Endpoints;
+using eShop.WebhookClient.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using System.Net;
-using System.Net.Http.Json;
 
 namespace eShop.Application.UnitTests;
 
@@ -34,7 +34,7 @@ public class WebhookClientTests
         await repository.AddNew(hook);
 
         Assert.AreEqual(1, notifications);
-        CollectionAssert.Contains((await repository.GetAll()).ToList(), hook);
+        Assert.Contains(hook, await repository.GetAll());
     }
 
     [TestMethod]
