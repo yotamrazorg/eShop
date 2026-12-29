@@ -122,3 +122,17 @@ Not run, so nothing is known about whether they pass after this upgrade. The Doc
 | Catalog semantic search and web app chat against Azure AI Foundry | No Foundry deployment was available | Manually, with a Foundry deployment |
 | CI pipeline changes (Aspire CLI installation) | Run only in CI | The workflow runs on the pull request |
 | MAUI build and `ClientApp.UnitTests` | Need Windows or macOS | `.github/workflows/pr-validation-maui.yml` |
+
+### .NET 11 packages in WebApp and Catalog.API
+
+This departs from the upgrade's targets (.NET 10.0.16 `Microsoft.Extensions.*` packages, with .NET 11 out of scope). `WebApp` and `Catalog.API`, both deployed services, and the test projects that reference them (`Application.UnitTests`, `Catalog.FunctionalTests`) still target `net10.0` but now restore these at 11.0.0:
+
+- `Microsoft.Extensions.AI`, `Microsoft.Extensions.AI.Abstractions` and `Microsoft.Extensions.AI.OpenAI`
+- `Microsoft.Extensions.Caching.Abstractions`, `Microsoft.Extensions.DependencyInjection.Abstractions`, `Microsoft.Extensions.Logging.Abstractions` and `Microsoft.Extensions.Primitives`
+- `System.Numerics.Tensors`
+
+The cause is `CommunityToolkit.Aspire.OllamaSharp` 17.0.0, which depends on `Microsoft.Extensions.AI` 11.0.0. To allow it, `Directory.Packages.props` skips the 10.0.16 `Logging.Abstractions` pin for those four projects (`UsesExtensionsAI11`) and pins `Microsoft.Extensions.AI.OpenAI` to 11.0.0. The services were not started after this upgrade, so only the build and unit tests cover the combination.
+
+It goes away with a CommunityToolkit 17.x client that depends on `Microsoft.Extensions.AI` 10.x, with removal of the Ollama client integration from the two services, or with a move to .NET 11. Returning to the 13.1.1 client used before would also avoid it, but that has not been tried with Aspire 17. Then remove both overrides.
+
+Separately, `System.Diagnostics.DiagnosticSource` 11.0.0 resolves in most projects. `OpenTelemetry.Api` 1.22.0 requires it, and that predates this upgrade.
